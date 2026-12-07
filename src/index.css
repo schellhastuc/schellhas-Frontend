@@ -1,0 +1,37 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+
+  --color-brand: #c8183f;
+  --color-brand-dark: #a8122f;
+  --color-brand-soft: #fbe7ec;
+  --color-ink: #141414;
+  --color-paper: #f8f7f4;
+  --color-line: #e7e5e1;
+  --color-muted: #6b6b6b;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-[1120px] px-4 sm:px-6;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-white;
+}
