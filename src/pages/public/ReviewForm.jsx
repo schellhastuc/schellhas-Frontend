@@ -49,7 +49,7 @@ export default function ReviewForm() {
   if (send.isSuccess) {
     return shell(
       <div className="text-center">
-        <h1 className="text-3xl font-semibold">¡Gracias, {name.split(' ')[0]}!</h1>
+        <h1 className="text-2xl font-semibold">¡Gracias, {name.split(' ')[0]}!</h1>
         <p className="mt-3 text-muted">Recibimos tu opinión. Nos ayuda mucho a seguir mejorando.</p>
       </div>,
     );
@@ -66,7 +66,7 @@ export default function ReviewForm() {
         send.mutate();
       }}
     >
-      <h1 className="text-center text-3xl font-semibold leading-tight">Hola {firstName}, ¿cómo te atendimos?</h1>
+      <h1 className="text-center text-2xl font-semibold leading-tight">Hola {firstName}, ¿cómo te atendimos?</h1>
       <p className="mt-2 text-center text-muted">Tu opinión nos ayuda a mejorar.</p>
 
       <fieldset className="mt-8">
