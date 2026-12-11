@@ -1,6 +1,6 @@
 import { createContext, forwardRef, useCallback, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Star, X } from 'lucide-react';
+import { Check, Loader2, Star, X } from 'lucide-react';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -153,7 +153,7 @@ export const Select = forwardRef(function Select({ className, children, ...props
 export function Modal({ open, onClose, title, subtitle, children, className }) {
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => e.key === 'Escape' && onClose?.();
+    const onKey = (e) => e.key === 'Escape' && !document.querySelector('[role="alertdialog"]') && onClose?.();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
@@ -163,13 +163,13 @@ export function Modal({ open, onClose, title, subtitle, children, className }) {
       <div
         role="dialog"
         aria-modal="true"
-        className={cx('max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl sm:p-10', className)}
+        className={cx('max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7', className)}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-6 flex items-start justify-between gap-4">
+        <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
-            {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
+            <h2 className="text-[20px] font-bold">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
           </div>
           <button type="button" onClick={onClose} className="rounded-full p-1 text-muted hover:bg-paper" aria-label="Cerrar">
             <X size={22} />
@@ -242,3 +242,96 @@ export function ToastProvider({ children }) {
 }
 
 export const useToast = () => useContext(ToastContext);
+
+// ---------- Confirmación (reemplaza al window.confirm del navegador) ----------
+const ConfirmContext = createContext(() => Promise.resolve(false));
+
+/**
+ * const confirm = useConfirm();
+ * if (!(await confirm({ title: '¿Borrar?', message: '...', confirmText: 'Borrar', danger: true }))) return;
+ */
+export function ConfirmProvider({ children }) {
+  const [state, setState] = useState(null);
+  const confirm = useCallback((options) => new Promise((resolve) => setState({ ...options, resolve })), []);
+  const close = useCallback(
+    (result) => {
+      state?.resolve(result);
+      setState(null);
+    },
+    [state],
+  );
+
+  useEffect(() => {
+    if (!state) return undefined;
+    const onKey = (e) => e.key === 'Escape' && close(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [state, close]);
+
+  return (
+    <ConfirmContext.Provider value={confirm}>
+      {children}
+      {state && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onClick={() => close(false)} role="presentation">
+          <div role="alertdialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-7" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-[20px] font-bold">{state.title}</h2>
+            {state.message && <p className="mt-2 text-[15px] text-ink/75">{state.message}</p>}
+            <div className="mt-6 flex justify-end gap-3">
+              <Button variant="secondary" size="sm" onClick={() => close(false)}>
+                {state.cancelText || 'Cancelar'}
+              </Button>
+              <Button autoFocus size="sm" onClick={() => close(true)}>
+                {state.confirmText || 'Confirmar'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </ConfirmContext.Provider>
+  );
+}
+
+export const useConfirm = () => useContext(ConfirmContext);
+
+// ---------- Modal de éxito ----------
+const SuccessContext = createContext(() => {});
+
+/** const success = useSuccess(); success('¡Producto creado!', 'Ya está en la lista.'); Se cierra solo a los 3 segundos. */
+export function SuccessProvider({ children }) {
+  const [state, setState] = useState(null);
+  const success = useCallback((title, message) => setState({ title, message, id: Math.random() }), []);
+  const close = useCallback(() => setState(null), []);
+
+  useEffect(() => {
+    if (!state) return undefined;
+    const t = setTimeout(close, 3000);
+    const onKey = (e) => (e.key === 'Escape' || e.key === 'Enter') && close();
+    document.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [state, close]);
+
+  return (
+    <SuccessContext.Provider value={success}>
+      {children}
+      {state && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/40 p-4" onClick={close} role="presentation">
+          <div role="alertdialog" aria-modal="true" className="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl sm:p-7" onClick={(e) => e.stopPropagation()}>
+            <span className="mx-auto grid size-12 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+              <Check size={24} strokeWidth={2.5} />
+            </span>
+            <h2 className="mt-3 text-[20px] font-bold">{state.title}</h2>
+            {state.message && <p className="mt-1.5 text-[15px] text-ink/75">{state.message}</p>}
+            <Button size="sm" className="mt-5 min-w-28" onClick={close}>
+              Listo
+            </Button>
+          </div>
+        </div>
+      )}
+    </SuccessContext.Provider>
+  );
+}
+
+export const useSuccess = () => useContext(SuccessContext);

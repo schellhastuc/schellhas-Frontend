@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Thumb } from '../ui';
 
 /** Muestra la imagen actual (o la elegida) con botón para cambiarla. */
-export default function ImageField({ currentUrl, file, onChange, label = 'Cambiar imagen', hint, className = 'size-24' }) {
+export default function ImageField({ currentUrl, file, onChange, label = 'Cambiar imagen', hint, className = 'size-24', accept = 'image/*' }) {
   const input = useRef(null);
   const [preview, setPreview] = useState(null);
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function ImageField({ currentUrl, file, onChange, label = 'Cambia
         {label}
       </Button>
       {hint && <span className="text-xs text-muted">{hint}</span>}
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => onChange(e.target.files?.[0] || null)} />
+      <input ref={input} type="file" accept={accept} className="hidden" onChange={(e) => onChange(e.target.files?.[0] || null)} />
     </div>
   );
 }

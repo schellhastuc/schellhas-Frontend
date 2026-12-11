@@ -7,6 +7,7 @@ import Home from './pages/public/Home';
 import Catalog from './pages/public/Catalog';
 import ProductDetail from './pages/public/ProductDetail';
 import Services from './pages/public/Services';
+import About from './pages/public/About';
 import ReviewForm from './pages/public/ReviewForm';
 import NotFound from './pages/public/NotFound';
 
@@ -54,6 +55,7 @@ export default function App() {
             <Route path="promociones" element={<Navigate to="/catalogo?promo=1" replace />} />
             <Route path="producto/:slug" element={<ProductDetail />} />
             <Route path="servicios" element={<Services />} />
+            <Route path="quienes-somos" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="opinion/:token" element={<ReviewForm />} />
@@ -61,9 +63,11 @@ export default function App() {
           <Route path="admin/login" element={<Login />} />
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<Navigate to="productos" replace />} />
-            <Route path="productos" element={<Products />} />
-            <Route path="productos/nuevo" element={<ProductEdit />} />
-            <Route path="productos/:id" element={<ProductEdit />} />
+            <Route path="productos" element={<Products />}>
+              {/* El alta y la edición se abren como modal sobre la lista */}
+              <Route path="nuevo" element={<ProductEdit />} />
+              <Route path=":id" element={<ProductEdit />} />
+            </Route>
             <Route path="precios" element={<Products openPriceModal />} />
             <Route path="categorias" element={<Categories />} />
             <Route path="promociones" element={<Promotions />} />

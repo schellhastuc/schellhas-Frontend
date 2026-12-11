@@ -4,7 +4,7 @@ export const SITE_DOMAIN = import.meta.env.VITE_SITE_DOMAIN || 'schellhas.com.ar
 
 export const productUrl = (slug) => `${SITE_DOMAIN}/producto/${slug}`;
 
-export const HOURS = ['Lunes a viernes de 9 a 13 y de 17 a 21 h', 'Sábados de 9 a 13 h'];
+export const HOURS = ['Lun a vie de 9 a 13 y de 17 a 21 h', 'Sábados de 9 a 13 h'];
 
 // Dejar en '' una red que no se use: el link no se muestra.
 export const SOCIAL = {

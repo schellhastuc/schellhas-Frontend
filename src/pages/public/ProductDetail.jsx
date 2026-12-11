@@ -83,7 +83,7 @@ export default function ProductDetail() {
           <p className="text-xs uppercase tracking-wider text-muted">
             {[product.category?.name, product.brand].filter(Boolean).join(' · ')}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{product.name}</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{product.name}</h1>
           <div className="mt-2">
             <PriceLine product={product} size="lg" />
           </div>

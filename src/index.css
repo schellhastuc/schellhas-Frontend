@@ -8,7 +8,7 @@
   --color-brand-dark: #a8122f;
   --color-brand-soft: #fbe7ec;
   --color-ink: #141414;
-  --color-paper: #f8f7f4;
+  --color-paper: #fdfcfa;
   --color-line: #e7e5e1;
   --color-muted: #6b6b6b;
 }
@@ -28,8 +28,9 @@
   }
 }
 
+/* Ancho de las secciones de la web: 80% en computadora; en celular y tablet, todo el ancho con margen. */
 @utility container-page {
-  @apply mx-auto w-full max-w-[1120px] px-4 sm:px-6;
+  @apply mx-auto w-full px-4 sm:px-6 lg:w-[80%] lg:px-0;
 }
 
 @utility card {

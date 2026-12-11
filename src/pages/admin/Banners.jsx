@@ -1,21 +1,49 @@
-import { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Plus } from 'lucide-react';
 import { errorMessage, fieldErrors, toFormData } from '../../api/client';
 import { del, patch, post, useAdminList, useAdminMutation, useCategories } from '../../api/admin';
-import { Button, Empty, ErrorBox, Field, Input, Select, Spinner, Textarea, Thumb, Toggle, useToast } from '../../components/ui';
+import { Button, Empty, ErrorBox, Field, Input, Modal, Segmented, Select, Spinner, Textarea, Thumb, Toggle, useConfirm, useSuccess, useToast } from '../../components/ui';
 import PageHeader from '../../components/admin/PageHeader';
 import ImageField from '../../components/admin/ImageField';
 import { SortableItem, SortableList } from '../../components/admin/Sortable';
 import { HeroSlide } from '../../components/public/HeroCarousel';
 
-const EMPTY = { kicker: '', title: '', text: '', buttonText: 'Ver catálogo', buttonTarget: 'catalogo', visible: true };
+const EMPTY = { layout: 'SPLIT', kicker: '', title: '', text: '', buttonText: 'Ver catálogo', buttonTarget: 'catalogo', visible: true };
 
-function TargetSelect({ value, onChange }) {
+// "Texto + foto" tiene alto fijo: límite de palabras para que el texto entre (el backend valida lo mismo).
+const WORD_LIMITS = { kicker: 5, title: 7, text: 20 };
+const countWords = (v) => (v ? v.trim().split(/\s+/).filter(Boolean).length : 0);
+
+function WordCount({ value, max }) {
+  const n = countWords(value);
+  return <span className={n > max ? 'font-semibold text-brand' : ''}>{`${n}/${max} palabras`}</span>;
+}
+
+const LAYOUTS = [
+  { value: 'SPLIT', label: 'Texto + foto' },
+  { value: 'IMAGE', label: 'Solo imagen' },
+];
+
+const toForm = (b) =>
+  b
+    ? {
+        layout: b.layout || 'SPLIT',
+        kicker: b.kicker || '',
+        title: b.title,
+        text: b.text || '',
+        buttonText: b.buttonText || '',
+        buttonTarget: b.buttonTarget,
+        visible: b.visible,
+      }
+    : EMPTY;
+
+function TargetSelect({ value, onChange, allowNone }) {
   const { data: categories = [] } = useCategories();
   const isUrl = value.startsWith('url:');
   return (
     <div className="space-y-2">
       <Select value={isUrl ? 'url:' : value} onChange={(e) => onChange(e.target.value === 'url:' ? 'url:https://' : e.target.value)}>
+        {allowNone && <option value="ninguno">No lleva a ningún lado</option>}
         <option value="catalogo">El catálogo</option>
         <option value="promociones">Promociones</option>
         <option value="servicios">Servicios</option>
@@ -32,25 +60,16 @@ function TargetSelect({ value, onChange }) {
   );
 }
 
-export default function Banners() {
+/** Modal para crear o editar un banner (banner = null → nuevo). */
+function BannerModal({ banner, onClose }) {
   const toast = useToast();
-  const { data, isLoading } = useAdminList('banners', '/admin/banners');
-  const [items, setItems] = useState([]);
-  const [selectedId, setSelectedId] = useState(null); // null = nuevo
-  const [form, setForm] = useState(EMPTY);
+  const success = useSuccess();
+  const confirm = useConfirm();
+  const initial = useMemo(() => toForm(banner), [banner]);
+  const [form, setForm] = useState(initial);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
-
-  useEffect(() => {
-    setItems(data || []);
-    if (selectedId === null && data) setSelectedId(data[0]?.id ?? -1);
-  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const selected = items.find((b) => b.id === selectedId) || null;
-  useEffect(() => {
-    setForm(selected ? { kicker: selected.kicker || '', title: selected.title, text: selected.text || '', buttonText: selected.buttonText || '', buttonTarget: selected.buttonTarget, visible: selected.visible } : EMPTY);
-    setFile(null);
-  }, [selectedId, data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [localError, setLocalError] = useState(null);
 
   useEffect(() => {
     if (!file) {
@@ -63,103 +82,130 @@ export default function Banners() {
   }, [file]);
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
+  const isImage = form.layout === 'IMAGE';
+  const imageUrl = preview || banner?.imageUrl;
+
   const save = useAdminMutation(
-    () => (selected ? patch(`/admin/banners/${selected.id}`, toFormData(form, { image: file })) : post('/admin/banners', toFormData(form, { image: file }))),
+    () => (banner ? patch(`/admin/banners/${banner.id}`, toFormData(form, { image: file })) : post('/admin/banners', toFormData(form, { image: file }))),
     ['banners'],
   );
-  const remove = useAdminMutation(() => del(`/admin/banners/${selected.id}`), ['banners']);
-  const reorder = useAdminMutation((ids) => patch('/admin/banners/order', { ids }), ['banners']);
-  const toggle = useAdminMutation(({ id, visible }) => patch(`/admin/banners/${id}`, toFormData({ visible })), ['banners']);
+  const remove = useAdminMutation(() => del(`/admin/banners/${banner.id}`), ['banners']);
   const errs = fieldErrors(save.error);
+
+  const dirty = !!file || JSON.stringify(form) !== JSON.stringify(initial);
+  const requestClose = async () => {
+    if (
+      dirty &&
+      !(await confirm({
+        title: '¿Salir sin guardar?',
+        message: 'Hiciste cambios que todavía no guardaste. Si salís, se pierden.',
+        confirmText: 'Salir sin guardar',
+        cancelText: 'Seguir editando',
+      }))
+    )
+      return;
+    onClose();
+  };
+
+  const changeLayout = (layout) => {
+    setLocalError(null);
+    setForm((f) => ({
+      ...f,
+      layout,
+      // "Sin link" solo existe en "solo imagen"
+      buttonTarget: layout === 'SPLIT' && f.buttonTarget === 'ninguno' ? 'catalogo' : f.buttonTarget,
+    }));
+  };
 
   const submit = (e) => {
     e.preventDefault();
+    if (isImage && !imageUrl) {
+      setLocalError('Subí la imagen del banner.');
+      return;
+    }
+    if (!isImage && Object.entries(WORD_LIMITS).some(([k, max]) => countWords(form[k]) > max)) {
+      setLocalError('Acortá los textos marcados en rojo: el banner tiene alto fijo y no entrarían.');
+      return;
+    }
+    setLocalError(null);
     save.mutate(undefined, {
-      onSuccess: (b) => {
-        toast(selected ? 'Banner guardado' : 'Banner creado');
-        setSelectedId(b.id);
+      onSuccess: () => {
+        success(banner ? '¡Banner guardado!' : '¡Banner creado!', 'Los cambios se guardaron correctamente.');
+        onClose();
       },
     });
   };
 
-  const startNew = () => {
-    setSelectedId(-1);
-    setForm(EMPTY);
-    setFile(null);
+  const removeBanner = async () => {
+    if (!(await confirm({ title: '¿Eliminar este banner?', message: 'Deja de mostrarse en la portada.', confirmText: 'Eliminar', danger: true }))) return;
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast('Banner eliminado');
+        onClose();
+      },
+    });
   };
 
   return (
-    <>
-      <PageHeader
-        title="Portada"
-        subtitle="Los banners grandes del inicio. Si hay más de uno activo, van pasando solos."
-        actions={
-          <Button onClick={startNew}>
-            <Plus size={18} /> Nuevo banner
-          </Button>
-        }
-      />
-      <div className="grid items-start gap-6 lg:grid-cols-[300px_1fr]">
-        <div className="space-y-2">
-          {isLoading ? (
-            <Spinner />
-          ) : !items.length ? (
-            <Empty>Todavía no hay banners.</Empty>
-          ) : (
-            <SortableList
-              items={items}
-              onReorder={(next) => {
-                setItems(next);
-                reorder.mutate(next.map((b) => b.id));
-              }}
-            >
-              {items.map((b) => (
-                <SortableItem key={b.id} id={b.id} className="mb-2">
-                  {(handle) => (
-                    <div
-                      className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border bg-white p-2.5 ${b.id === selectedId ? 'border-brand ring-1 ring-brand' : 'border-line'}`}
-                      onClick={() => setSelectedId(b.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => e.key === 'Enter' && setSelectedId(b.id)}
-                    >
-                      {handle}
-                      <div className="flex h-10 w-14 shrink-0 overflow-hidden rounded-md border border-line">
-                        <span className="w-1/2 bg-brand" />
-                        <Thumb src={b.imageUrl} className="h-full w-1/2 rounded-none border-0" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{b.title}</p>
-                        <p className="text-xs text-muted">{b.visible ? 'Se muestra' : 'Oculto'}</p>
-                      </div>
-                      <span onClick={(e) => e.stopPropagation()} role="presentation">
-                        <Toggle checked={b.visible} onChange={(v) => toggle.mutate({ id: b.id, visible: v })} label="Mostrar banner" />
-                      </span>
-                    </div>
-                  )}
-                </SortableItem>
-              ))}
-            </SortableList>
-          )}
+    <Modal open onClose={requestClose} title={banner ? 'Editar banner' : 'Nuevo banner'} className="!p-4 sm:max-w-4xl sm:!p-5">
+      <form
+        onSubmit={submit}
+        // Mismos espacios y tamaños que el modal de producto
+        className="space-y-2 [&_input]:h-9 [&_input]:text-sm [&_label]:mb-1 [&_select]:h-9 [&_select]:text-sm [&_textarea]:py-2 [&_textarea]:text-sm"
+      >
+        <Field label="Tipo de banner">
+          <Segmented value={form.layout} onChange={changeLayout} options={LAYOUTS} />
+        </Field>
+
+        {/* Vista previa a la izquierda · foto/imagen a la derecha */}
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,42rem)_1fr]">
+          <div>
+            <p className="mb-1 text-sm font-semibold">Vista previa</p>
+            <HeroSlide preview banner={{ ...form, title: form.title || (isImage ? '' : 'Título del banner'), imageUrl }} />
+          </div>
+          <Field label={isImage ? 'Imagen *' : 'Foto'}>
+            <div className="[&>div]:flex-col [&>div]:items-stretch">
+              <ImageField
+                currentUrl={banner?.imageUrl}
+                file={file}
+                onChange={setFile}
+                label={imageUrl ? (isImage ? 'Cambiar imagen' : 'Cambiar foto') : isImage ? 'Subir imagen' : 'Subir foto'}
+                accept="image/jpeg,image/png"
+                hint={isImage ? 'JPG o PNG. Medida: 1920 × 640 px (3 a 1). Con esa medida se ve entera; con otra, se recortan los bordes.' : 'JPG o PNG. Horizontal, ideal 1500 × 620 px.'}
+                className={`w-full ${isImage ? 'aspect-[3/1]' : 'aspect-[12/5]'} [&_img]:object-cover`}
+              />
+            </div>
+          </Field>
         </div>
 
-        <div className="space-y-5">
-          <div>
-            <p className="mb-2 text-sm font-semibold">Vista previa</p>
-            <HeroSlide preview banner={{ ...form, title: form.title || 'Título del banner', imageUrl: preview || selected?.imageUrl }} />
-          </div>
-          <form onSubmit={submit} className="card space-y-4 p-6">
-            <h2 className="text-lg font-semibold">{selected ? 'Editar banner' : 'Nuevo banner'}</h2>
-            <Field label="Frase chica (opcional)" htmlFor="bk">
-              <Input id="bk" value={form.kicker} onChange={set('kicker')} maxLength={80} />
-            </Field>
-            <Field label="Título" error={errs.title} htmlFor="bt">
-              <Input id="bt" value={form.title} onChange={set('title')} required maxLength={120} />
-            </Field>
-            <Field label="Texto" error={errs.text} htmlFor="bx">
-              <Textarea id="bx" value={form.text} onChange={set('text')} rows={2} maxLength={300} className="min-h-16" />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+        {isImage ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Nombre *" hint="Para identificarlo en la lista. No se muestra en la página." error={errs.title} htmlFor="bt">
+                <Input id="bt" value={form.title} onChange={set('title')} required maxLength={120} placeholder="Ej: Promo día de la madre" />
+              </Field>
+              <Field label="Al tocar la imagen lleva a" error={errs.buttonTarget}>
+                <TargetSelect value={form.buttonTarget} onChange={set('buttonTarget')} allowNone />
+              </Field>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Field label="Título *" hint={<WordCount value={form.title} max={WORD_LIMITS.title} />} error={errs.title} htmlFor="bt">
+                  <Input id="bt" value={form.title} onChange={set('title')} required maxLength={60} />
+                </Field>
+                <Field label="Frase chica (opcional)" hint={<WordCount value={form.kicker} max={WORD_LIMITS.kicker} />} htmlFor="bk">
+                  <Input id="bk" value={form.kicker} onChange={set('kicker')} maxLength={40} />
+                </Field>
+              </div>
+              {/* El texto ocupa el mismo alto que Título + Frase chica */}
+              <Field label="Texto" hint={<WordCount value={form.text} max={WORD_LIMITS.text} />} error={errs.text} htmlFor="bx" className="flex flex-col">
+                <Textarea id="bx" value={form.text} onChange={set('text')} maxLength={160} className="min-h-16 flex-1" />
+              </Field>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Texto del botón" htmlFor="bb">
                 <Input id="bb" value={form.buttonText} onChange={set('buttonText')} maxLength={40} />
               </Field>
@@ -167,33 +213,105 @@ export default function Banners() {
                 <TargetSelect value={form.buttonTarget} onChange={set('buttonTarget')} />
               </Field>
             </div>
-            <Field label="Foto">
-              <ImageField currentUrl={selected?.imageUrl} file={file} onChange={setFile} label="Cambiar foto" hint="Ideal horizontal. Se achica sola al subirla." className="h-24 w-28" />
-            </Field>
-            {save.isError && <ErrorBox>{errorMessage(save.error)}</ErrorBox>}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" loading={save.isPending}>
-                Guardar cambios
-              </Button>
-              <Button variant="secondary" onClick={() => window.open('/', '_blank')}>
-                Ver en la página
-              </Button>
-              {selected && (
-                <button
-                  type="button"
-                  className="ml-auto text-sm font-semibold text-brand"
-                  onClick={() => {
-                    // eslint-disable-next-line no-alert
-                    if (window.confirm('¿Eliminar este banner?')) remove.mutate(undefined, { onSuccess: () => { toast('Banner eliminado'); setSelectedId(items.find((i) => i.id !== selected.id)?.id ?? -1); } });
-                  }}
-                >
-                  Eliminar banner
-                </button>
-              )}
-            </div>
-          </form>
+          </>
+        )}
+
+        {localError && <ErrorBox>{localError}</ErrorBox>}
+        {save.isError && <ErrorBox>{errorMessage(save.error)}</ErrorBox>}
+
+        <div className="flex items-center gap-3 pt-1">
+          {banner && (
+            <button type="button" onClick={removeBanner} className="text-sm font-semibold text-brand">
+              Eliminar banner
+            </button>
+          )}
+          <div className="ml-auto flex gap-2">
+            <Button variant="secondary" size="sm" onClick={requestClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" size="sm" loading={save.isPending}>
+              {banner ? 'Guardar cambios' : 'Crear banner'}
+            </Button>
+          </div>
         </div>
-      </div>
+      </form>
+    </Modal>
+  );
+}
+
+export default function Banners() {
+  const { data, isLoading } = useAdminList('banners', '/admin/banners');
+  const [items, setItems] = useState([]);
+  const [editing, setEditing] = useState(null); // null = cerrado · 'new' = nuevo · id = editar
+
+  useEffect(() => setItems(data || []), [data]);
+
+  const reorder = useAdminMutation((ids) => patch('/admin/banners/order', { ids }), ['banners']);
+  const toggle = useAdminMutation(({ id, visible }) => patch(`/admin/banners/${id}`, toFormData({ visible })), ['banners']);
+  const editingBanner = editing && editing !== 'new' ? items.find((b) => b.id === editing) : null;
+
+  return (
+    <>
+      <PageHeader
+        title="Portada"
+        subtitle="Los banners grandes del inicio. Si hay más de uno activo, van pasando solos. Arrastralos para cambiar el orden."
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => window.open('/', '_blank')}>
+              <ExternalLink size={16} /> Ver en la página
+            </Button>
+            <Button onClick={() => setEditing('new')}>
+              <Plus size={18} /> Nuevo banner
+            </Button>
+          </>
+        }
+      />
+
+      {isLoading ? (
+        <Spinner />
+      ) : !items.length ? (
+        <div className="card">
+          <Empty>Todavía no hay banners.</Empty>
+        </div>
+      ) : (
+        <SortableList
+          items={items}
+          onReorder={(next) => {
+            setItems(next);
+            reorder.mutate(next.map((b) => b.id));
+          }}
+        >
+          {items.map((b) => (
+            <SortableItem key={b.id} id={b.id} className="mb-2">
+              {(handle) => (
+                <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-2.5">
+                  {handle}
+                  {b.layout === 'IMAGE' ? (
+                    <Thumb src={b.imageUrl} className="h-12 w-36 [&_img]:object-cover" />
+                  ) : (
+                    <div className="flex h-12 w-36 shrink-0 overflow-hidden rounded-lg border border-line">
+                      <span className="w-[35%] bg-white" />
+                      <Thumb src={b.imageUrl} className="h-full w-[65%] rounded-none border-0 [&_img]:object-cover" />
+                    </div>
+                  )}
+                  <button type="button" onClick={() => setEditing(b.id)} className="min-w-0 flex-1 text-left">
+                    <p className="truncate text-sm font-semibold">{b.title}</p>
+                    <p className="text-xs text-muted">
+                      {b.layout === 'IMAGE' ? 'Solo imagen' : 'Texto + foto'} · {b.visible ? 'Se muestra' : 'Oculto'}
+                    </p>
+                  </button>
+                  <Toggle checked={b.visible} onChange={(v) => toggle.mutate({ id: b.id, visible: v })} label="Mostrar banner" />
+                  <Button variant="secondary" size="sm" onClick={() => setEditing(b.id)}>
+                    Editar
+                  </Button>
+                </div>
+              )}
+            </SortableItem>
+          ))}
+        </SortableList>
+      )}
+
+      {editing && (editing === 'new' || editingBanner) && <BannerModal key={editing} banner={editingBanner} onClose={() => setEditing(null)} />}
     </>
   );
 }

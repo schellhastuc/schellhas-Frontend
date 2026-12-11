@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
-import { Plus, X } from 'lucide-react';
 import { errorMessage, fieldErrors, toFormData } from '../../api/client';
 import { del, patch, post, useAdminList, useAdminMutation } from '../../api/admin';
-import { Button, Empty, ErrorBox, Field, Input, Select, Spinner, Textarea, Thumb, Toggle, useToast } from '../../components/ui';
+import { Button, Empty, ErrorBox, Field, Input, Spinner, Textarea, Thumb, Toggle, useConfirm, useSuccess } from '../../components/ui';
 import PageHeader from '../../components/admin/PageHeader';
 import ImageField from '../../components/admin/ImageField';
 import { SortableItem, SortableList } from '../../components/admin/Sortable';
 import ServiceIcon, { SERVICE_ICON_OPTIONS } from '../../components/public/ServiceIcon';
 
-const EMPTY = { title: '', tag: '', icon: 'file', summary: '', description: '', bullets: [], priceLabel: 'Consultar', note: '', visible: true };
+const SUMMARY_MAX_WORDS = 15; // el backend valida lo mismo
+const countWords = (v) => (v ? v.trim().split(/\s+/).filter(Boolean).length : 0);
+
+const EMPTY = { title: '', tag: '', icon: 'file', summary: '', description: '', visible: true };
 
 function ServiceForm({ service, onDone }) {
-  const toast = useToast();
+  const success = useSuccess();
+  const confirm = useConfirm();
   const [form, setForm] = useState(EMPTY);
   const [file, setFile] = useState(null);
-  const [bullet, setBullet] = useState('');
   useEffect(() => {
     setForm(
       service
@@ -24,9 +26,6 @@ function ServiceForm({ service, onDone }) {
             icon: service.icon,
             summary: service.summary || '',
             description: service.description || '',
-            bullets: service.bullets,
-            priceLabel: service.priceLabel,
-            note: service.note || '',
             visible: service.visible,
           }
         : EMPTY,
@@ -41,110 +40,91 @@ function ServiceForm({ service, onDone }) {
   );
   const remove = useAdminMutation(() => del(`/admin/services/${service.id}`), ['services']);
   const errs = fieldErrors(save.error);
-
-  const addBullet = () => {
-    const b = bullet.trim();
-    if (!b) return;
-    setForm((f) => ({ ...f, bullets: [...f.bullets, b] }));
-    setBullet('');
-  };
+  const summaryWords = countWords(form.summary);
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (summaryWords > SUMMARY_MAX_WORDS) return;
         save.mutate(undefined, {
           onSuccess: () => {
-            toast(service ? 'Servicio guardado' : 'Servicio creado');
+            success(service ? '¡Servicio guardado!' : '¡Servicio creado!', 'Los cambios se guardaron correctamente.');
             onDone();
           },
         });
       }}
-      className="card space-y-4 p-6"
+      // Mismos espacios y tamaños que el modal de producto
+      className="card space-y-2 p-4 sm:p-5 [&_input]:h-9 [&_input]:text-sm [&_label]:mb-1 [&_select]:h-9 [&_select]:text-sm [&_textarea]:text-sm"
     >
       <h2 className="text-lg font-semibold">{service ? 'Editar servicio' : 'Nuevo servicio'}</h2>
-      <Field label="Título" error={errs.title} htmlFor="st">
-        <Input id="st" value={form.title} onChange={set('title')} required maxLength={80} />
-      </Field>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Título" error={errs.title} htmlFor="st">
+          <Input id="st" value={form.title} onChange={set('title')} required maxLength={80} />
+        </Field>
         <Field label="Etiqueta" hint="Ej: Con tu receta" htmlFor="stag">
           <Input id="stag" value={form.tag} onChange={set('tag')} maxLength={40} />
         </Field>
-        <Field label="Ícono">
-          <Select value={form.icon} onChange={set('icon')}>
-            {SERVICE_ICON_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
       </div>
-      <Field label="Resumen (para el inicio)" htmlFor="ssum">
-        <Textarea id="ssum" value={form.summary} onChange={set('summary')} rows={2} maxLength={200} className="min-h-16" />
+      <Field label="Ícono">
+        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Ícono">
+          {SERVICE_ICON_OPTIONS.map((o) => {
+            const active = form.icon === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => set('icon')(o.value)}
+                className={`flex flex-col items-center gap-1 rounded-xl border px-1 py-2.5 text-xs font-medium transition ${
+                  active ? 'border-brand bg-brand-soft text-brand ring-1 ring-brand' : 'border-line bg-white text-ink/70 hover:border-ink/30 hover:text-ink'
+                }`}
+              >
+                <ServiceIcon name={o.value} size={20} />
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+      <Field
+        label="Resumen (para el inicio)"
+        hint={
+          <span className={summaryWords > SUMMARY_MAX_WORDS ? 'font-semibold text-brand' : ''}>
+            {summaryWords}/{SUMMARY_MAX_WORDS} palabras
+          </span>
+        }
+        htmlFor="ssum"
+      >
+        <Textarea id="ssum" value={form.summary} onChange={set('summary')} rows={2} maxLength={200} className="!min-h-0 resize-none !py-2" />
       </Field>
       <Field label="Descripción (página de servicios)" htmlFor="sdesc">
-        <Textarea id="sdesc" value={form.description} onChange={set('description')} rows={3} maxLength={1000} />
+        <Textarea id="sdesc" value={form.description} onChange={set('description')} rows={2} maxLength={1000} className="!min-h-0 resize-y !py-2" />
       </Field>
-      <Field label="Qué incluye" hint="Aparecen con un tilde. Máximo 12.">
-        <div className="mb-2 flex flex-wrap gap-2">
-          {form.bullets.map((b, i) => (
-            <span key={`${b}-${i}`} className="inline-flex items-center gap-1 rounded-full bg-paper px-3 py-1 text-sm">
-              {b}
-              <button type="button" onClick={() => setForm((f) => ({ ...f, bullets: f.bullets.filter((_, j) => j !== i) }))} aria-label={`Quitar ${b}`}>
-                <X size={13} />
-              </button>
-            </span>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <Input
-            value={bullet}
-            onChange={(e) => setBullet(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                addBullet();
-              }
-            }}
-            placeholder="Ej: Cambio de tornillos"
-            maxLength={80}
-          />
-          <Button variant="secondary" onClick={addBullet} disabled={form.bullets.length >= 12}>
-            Agregar
-          </Button>
-        </div>
-      </Field>
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="Precio" hint="Ej: Consultar, Según tu receta, $ 5.000" htmlFor="sprice">
-          <Input id="sprice" value={form.priceLabel} onChange={set('priceLabel')} maxLength={40} required />
-        </Field>
-        <Field label="Nota" hint="Debajo del botón de WhatsApp" htmlFor="snote">
-          <Input id="snote" value={form.note} onChange={set('note')} maxLength={200} />
-        </Field>
-      </div>
       <Field label="Foto">
         <ImageField currentUrl={service?.imageUrl} file={file} onChange={setFile} label="Cambiar foto" />
       </Field>
       <div className="flex items-center justify-between">
-        <span className="text-[15px]">Mostrar en la página</span>
+        <span className="text-sm">Mostrar en la página</span>
         <Toggle checked={form.visible} onChange={set('visible')} label="Mostrar en la página" />
       </div>
+      {summaryWords > SUMMARY_MAX_WORDS && <ErrorBox>El resumen puede tener hasta {SUMMARY_MAX_WORDS} palabras.</ErrorBox>}
       {save.isError && <ErrorBox>{errorMessage(save.error)}</ErrorBox>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={save.isPending}>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Button type="submit" size="sm" loading={save.isPending}>
           Guardar
         </Button>
-        <Button variant="secondary" onClick={onDone}>
+        <Button variant="secondary" size="sm" onClick={onDone}>
           Cancelar
         </Button>
         {service && (
           <Button
             variant="danger"
+            size="sm"
             className="ml-auto"
-            onClick={() => {
-              // eslint-disable-next-line no-alert
-              if (window.confirm(`¿Borrar el servicio "${service.title}"?`)) remove.mutate(undefined, { onSuccess: onDone });
+            onClick={async () => {
+              if (await confirm({ title: `¿Borrar el servicio "${service.title}"?`, confirmText: 'Borrar', danger: true })) remove.mutate(undefined, { onSuccess: onDone });
             }}
           >
             Borrar
@@ -158,23 +138,20 @@ function ServiceForm({ service, onDone }) {
 export default function Services() {
   const { data, isLoading } = useAdminList('services', '/admin/services');
   const [items, setItems] = useState([]);
-  const [editing, setEditing] = useState(undefined); // undefined = cerrado, null = nuevo
+  const [editing, setEditing] = useState(null); // null = nuevo servicio (el formulario siempre está a la derecha)
+  const [formKey, setFormKey] = useState(0); // para dejar el formulario limpio después de guardar o cancelar
+  const done = () => {
+    setEditing(null);
+    setFormKey((k) => k + 1);
+  };
   useEffect(() => setItems(data || []), [data]);
   const reorder = useAdminMutation((ids) => patch('/admin/services/order', { ids }), ['services']);
   const toggle = useAdminMutation(({ id, visible }) => patch(`/admin/services/${id}`, toFormData({ visible })), ['services']);
 
   return (
     <>
-      <PageHeader
-        title="Servicios"
-        subtitle="Lo que aparece en la sección Servicios del inicio y en su página. Arrastrá para ordenar."
-        actions={
-          <Button onClick={() => setEditing(null)}>
-            <Plus size={18} /> Nuevo servicio
-          </Button>
-        }
-      />
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_420px]">
+      <PageHeader title="Servicios" subtitle="Lo que aparece en la sección Servicios del inicio y en su página. Arrastrá para ordenar." />
+      <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
         <div className="card divide-y divide-line overflow-hidden">
           {isLoading ? (
             <Spinner />
@@ -202,7 +179,7 @@ export default function Services() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{s.title}</p>
-                        <p className="text-sm text-muted">{s.priceLabel}</p>
+                        <p className="text-sm text-muted">{s.tag || 'Sin etiqueta'}</p>
                       </div>
                       <Toggle checked={s.visible} onChange={(v) => toggle.mutate({ id: s.id, visible: v })} label={`Mostrar ${s.title}`} />
                       <Button variant="secondary" size="sm" onClick={() => setEditing(s)}>
@@ -215,7 +192,7 @@ export default function Services() {
             </SortableList>
           )}
         </div>
-        {editing !== undefined && <ServiceForm service={editing} onDone={() => setEditing(undefined)} />}
+        <ServiceForm key={editing?.id ?? `nuevo-${formKey}`} service={editing} onDone={done} />
       </div>
     </>
   );

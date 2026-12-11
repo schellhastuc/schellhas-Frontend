@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import { post, useAdminMutation, useCategories } from '../../api/admin';
-import { Button, ErrorBox, Field, Input, Modal, Select, useToast } from '../ui';
+import { Button, ErrorBox, Field, Input, Modal, Select, useConfirm, useSuccess } from '../ui';
 import { money } from '../../lib/format';
 
 const PRESETS = [5, 10, 15, 20];
 
 export default function PriceUpdateModal({ open, onClose, totalProducts }) {
-  const toast = useToast();
+  const success = useSuccess();
+  const confirm = useConfirm();
   const { data: categories = [] } = useCategories();
   const [categoryId, setCategoryId] = useState('');
   const [percent, setPercent] = useState(10);
@@ -37,13 +38,17 @@ export default function PriceUpdateModal({ open, onClose, totalProducts }) {
   const apply = useAdminMutation(() => post('/admin/prices/apply', body), ['products', 'promotions']);
   const sign = value > 0 ? '+' : '';
 
-  const submit = () => {
+  const submit = async () => {
     const scope = categoryId ? `los productos de "${categories.find((c) => c.id === Number(categoryId))?.name}"` : 'todos los productos';
-    // eslint-disable-next-line no-alert
-    if (!window.confirm(`¿Cambiar ${sign}${value}% el precio de ${scope}? Esta acción no se puede deshacer automáticamente.`)) return;
+    const ok = await confirm({
+      title: `¿Aplicar ${sign}${value}% a los precios?`,
+      message: `Se va a cambiar el precio de ${scope} (${preview.data?.count} en total). Esta acción no se puede deshacer automáticamente.`,
+      confirmText: `Sí, aplicar ${sign}${value}%`,
+    });
+    if (!ok) return;
     apply.mutate(undefined, {
       onSuccess: (r) => {
-        toast(`Listo: se actualizaron ${r.updated} precios`);
+        success('¡Precios actualizados!', `Se actualizaron ${r.updated} precios.`);
         onClose();
       },
     });
@@ -80,14 +85,14 @@ export default function PriceUpdateModal({ open, onClose, totalProducts }) {
           </div>
         </Field>
       </div>
-      <div className="mt-3 flex items-center gap-2 text-sm text-muted">
+      <label className="mt-3 flex items-center gap-2 whitespace-nowrap text-sm text-muted">
         Otro porcentaje:
-        <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Ej: 7,5 o -10" className="!h-9 w-32" inputMode="decimal" />
+        <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Ej: 7,5 o -10" className="!h-9 !w-32 text-center" inputMode="decimal" />
         %
-      </div>
+      </label>
 
-      <div className="mt-6 rounded-2xl bg-paper p-5">
-        <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted">Así quedarían, por ejemplo</p>
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted">Así quedarán</p>
         {!valid && <p className="text-sm text-brand">Ingresá un porcentaje entre -50 y 100.</p>}
         {valid && preview.data?.examples.length === 0 && <p className="text-sm text-muted">No hay productos con precio en esta selección.</p>}
         {valid &&
@@ -110,10 +115,10 @@ export default function PriceUpdateModal({ open, onClose, totalProducts }) {
         </div>
       )}
       <div className="mt-6 flex justify-end gap-3">
-        <Button variant="secondary" size="lg" onClick={onClose}>
+        <Button variant="secondary" size="sm" onClick={onClose}>
           Cancelar
         </Button>
-        <Button size="lg" onClick={submit} disabled={!valid || !preview.data?.count} loading={apply.isPending}>
+        <Button size="sm" onClick={submit} disabled={!valid || !preview.data?.count} loading={apply.isPending}>
           Aplicar {sign}
           {value}%
         </Button>

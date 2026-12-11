@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { Plus, Search, Star } from 'lucide-react';
 import { patch, useAdminList, useAdminMutation } from '../../api/admin';
 import { Badge, Button, Empty, Segmented, Spinner, Thumb } from '../../components/ui';
@@ -184,6 +184,7 @@ export default function Products({ openPriceModal = false }) {
       )}
 
       <PriceUpdateModal open={priceOpen} onClose={closePrices} totalProducts={counts.todos} />
+      <Outlet />
     </>
   );
 }

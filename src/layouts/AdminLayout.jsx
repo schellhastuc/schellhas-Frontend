@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { BarChart3, ExternalLink, Image, LayoutGrid, LogOut, Menu, Settings, Sparkles, Star, Tag, TextQuote, TrendingUp, X } from 'lucide-react';
+import { BarChart3, ExternalLink, Image, LayoutGrid, LogOut, Menu, Settings, Sparkles, Star, Tag, TextQuote, X } from 'lucide-react';
 import { post } from '../api/client';
 import { useMe } from '../api/admin';
 import { Spinner } from '../components/ui';
@@ -13,7 +13,6 @@ const NAV = [
   { to: '/admin/promociones', label: 'Promociones', icon: Tag },
   { to: '/admin/portada', label: 'Portada', icon: Image },
   { to: '/admin/servicios', label: 'Servicios', icon: Sparkles },
-  { to: '/admin/precios', label: 'Actualizar precios', icon: TrendingUp },
   { to: '/admin/opiniones', label: 'Opiniones', icon: Star },
   { to: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
 ];
@@ -27,7 +26,7 @@ function Sidebar({ onNavigate }) {
     navigate('/admin/login');
   };
   const item = ({ isActive }) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition ${isActive ? 'bg-brand text-white font-medium' : 'text-white/75 hover:bg-white/5 hover:text-white'}`;
+    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${isActive ? 'bg-brand text-white font-medium' : 'text-white/75 hover:bg-white/5 hover:text-white'}`;
   return (
     <div className="flex h-full flex-col bg-ink p-3.5">
       <div className="px-2 pb-6 pt-3">
@@ -36,18 +35,18 @@ function Sidebar({ onNavigate }) {
       <nav className="flex flex-col gap-1">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} className={item} onClick={onNavigate}>
-            <n.icon size={18} strokeWidth={1.8} /> {n.label}
+            <n.icon size={17} strokeWidth={1.8} /> {n.label}
           </NavLink>
         ))}
       </nav>
       <div className="mt-auto flex flex-col gap-1 pt-6">
         <NavLink to="/admin/ajustes" className={item} onClick={onNavigate}>
-          <Settings size={18} strokeWidth={1.8} /> Ajustes
+          <Settings size={17} strokeWidth={1.8} /> Ajustes
         </NavLink>
-        <button type="button" onClick={logout} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-white/75 hover:bg-white/5 hover:text-white">
-          <LogOut size={18} strokeWidth={1.8} /> Salir
+        <button type="button" onClick={logout} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/75 hover:bg-white/5 hover:text-white">
+          <LogOut size={17} strokeWidth={1.8} /> Salir
         </button>
-        <a href="/" target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2.5 rounded-xl border border-white/30 px-3 py-2.5 text-sm text-white hover:bg-white/5">
+        <a href="/" target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2.5 rounded-xl border border-white/30 px-3 py-2.5 text-[13px] text-white hover:bg-white/5">
           <ExternalLink size={16} /> Ver mi página
         </a>
       </div>
@@ -84,7 +83,7 @@ export default function AdminLayout() {
           </div>
         </div>
       )}
-      <main className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8 sm:py-8">
+      <main className="mx-auto w-full px-4 py-6 sm:px-8 sm:py-8 lg:w-[85%] lg:px-0">
         <Outlet />
       </main>
     </div>

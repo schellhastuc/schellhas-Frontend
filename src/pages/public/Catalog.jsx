@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { SlidersHorizontal, X } from 'lucide-react';
-import { usePublicCategories, usePublicProducts } from '../../api/public';
-import { Empty, Select, Spinner } from '../../components/ui';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { usePublicBrands, usePublicCategories, usePublicProducts } from '../../api/public';
+import { Empty, Spinner } from '../../components/ui';
 import Breadcrumbs from '../../components/public/Breadcrumbs';
 import ProductCard from '../../components/public/ProductCard';
 
@@ -10,14 +10,6 @@ const AUDIENCE_FILTERS = [
   { value: 'MUJER', label: 'Mujer' },
   { value: 'HOMBRE', label: 'Hombre' },
   { value: 'NINOS', label: 'Niños' },
-];
-
-const SORTS = [
-  { value: 'destacados', label: 'Destacados' },
-  { value: 'precio-asc', label: 'Menor precio' },
-  { value: 'precio-desc', label: 'Mayor precio' },
-  { value: 'nuevos', label: 'Más nuevos' },
-  { value: 'nombre', label: 'Nombre' },
 ];
 
 const list = (v) => (v ? v.split(',').filter(Boolean) : []);
@@ -38,21 +30,23 @@ export default function Catalog() {
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { data: categories = [] } = usePublicCategories();
+  const { data: brands = [] } = usePublicBrands();
 
   // La categoría puede venir en la URL (/catalogo/anteojos-de-sol) o como filtro múltiple (?categoria=a,b)
   const selectedCats = categorySlug ? [categorySlug, ...list(params.get('categoria')).filter((c) => c !== categorySlug)] : list(params.get('categoria'));
   const audiences = list(params.get('para'));
+  const selectedBrands = list(params.get('marca'));
   const promo = params.get('promo') === '1';
   const q = params.get('q') || '';
-  const sort = params.get('orden') || 'destacados';
   const page = Number(params.get('pagina')) || 1;
 
   const query = {
     category: selectedCats.join(',') || undefined,
     audience: audiences.join(',') || undefined,
+    brand: selectedBrands.join(',') || undefined,
     promo: promo ? '1' : undefined,
     q: q || undefined,
-    sort,
+    sort: 'destacados', // primero los destacados, después los más nuevos
     page,
     pageSize: 12,
   };
@@ -78,6 +72,15 @@ export default function Catalog() {
     navigate(`/catalogo${cats.length === 1 ? `/${cats[0]}` : ''}${qs ? `?${qs}` : ''}`);
   };
 
+  // Buscador (por nombre de producto o marca): actualiza la URL al dejar de escribir
+  const [search, setSearch] = useState(q);
+  useEffect(() => setSearch(q), [q]);
+  useEffect(() => {
+    if (search.trim() === q) return undefined;
+    const t = setTimeout(() => update({ q: search.trim() }), 350);
+    return () => clearTimeout(t);
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const currentCat = selectedCats.length === 1 ? categories.find((c) => c.slug === selectedCats[0]) : null;
   const title = q ? `Resultados para “${q}”` : promo && !currentCat ? 'Promociones' : currentCat?.name || 'Catálogo';
 
@@ -91,6 +94,18 @@ export default function Catalog() {
           </Check>
         ))}
       </div>
+      {brands.length > 0 && (
+        <div>
+          <h3 className="mb-2 font-semibold">Marca</h3>
+          <div className="max-h-56 overflow-y-auto">
+            {brands.map((b) => (
+              <Check key={b} checked={selectedBrands.includes(b)} onChange={() => update({ marca: toggleIn(selectedBrands, b) })}>
+                {b}
+              </Check>
+            ))}
+          </div>
+        </div>
+      )}
       <div>
         <h3 className="mb-2 font-semibold">Para</h3>
         {AUDIENCE_FILTERS.map((a) => (
@@ -110,21 +125,24 @@ export default function Catalog() {
       <Breadcrumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Catálogo', to: currentCat ? '/catalogo' : undefined }, ...(currentCat ? [{ label: currentCat.name }] : [])]} />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-[40px]">{title}</h1>
-          <p className="mt-1 text-muted">{data ? `${data.total} ${data.total === 1 ? 'producto' : 'productos'}` : ' '}</p>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-[26px]">{title}</h1>
+          <p className="mt-1 text-sm text-muted">{data ? `${data.total} ${data.total === 1 ? 'producto' : 'productos'}` : ' '}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <label className="flex h-10 flex-1 items-center gap-2 rounded-full border border-line bg-white px-4 sm:w-72 sm:flex-none">
+            <Search size={16} className="shrink-0 text-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por producto o marca…"
+              aria-label="Buscar por producto o marca"
+              className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted"
+            />
+          </label>
           <button type="button" onClick={() => setFiltersOpen(true)} className="flex h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm font-medium lg:hidden">
             <SlidersHorizontal size={16} /> Filtros
           </button>
-          <span className="hidden text-sm text-ink/80 sm:inline">Ordenar por</span>
-          <Select value={sort} onChange={(e) => update({ orden: e.target.value === 'destacados' ? null : e.target.value })} className="!h-10 w-40 text-sm" aria-label="Ordenar por">
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </Select>
         </div>
       </div>
 

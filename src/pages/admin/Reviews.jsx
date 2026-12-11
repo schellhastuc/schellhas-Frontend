@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, MessageCircle } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { errorMessage } from '../../api/client';
 import { patch, post, useAdminList, useAdminMutation } from '../../api/admin';
 import { Badge, Button, Empty, ErrorBox, Field, Input, Segmented, Spinner, Stars, Toggle, useToast } from '../../components/ui';
@@ -7,7 +7,7 @@ import { WhatsAppIcon } from '../../components/icons';
 import PageHeader from '../../components/admin/PageHeader';
 import { decimal, timeAgo } from '../../lib/format';
 
-function InviteCard({ onClose }) {
+function InviteCard() {
   const toast = useToast();
   const [name, setName] = useState('');
   const [invite, setInvite] = useState(null);
@@ -47,15 +47,15 @@ function InviteCard({ onClose }) {
   };
 
   return (
-    <div className="card mb-6 grid gap-6 p-6 md:grid-cols-[1fr_1.4fr]">
+    <div className="card mb-4 grid gap-3 p-4 sm:p-5 md:grid-cols-[1fr_1.4fr] [&_input]:h-9 [&_input]:text-sm [&_label]:mb-1">
       <div>
-        <h2 className="mb-3 text-lg font-semibold">Pedir una opinión</h2>
+        <h2 className="mb-2 text-lg font-semibold">Pedir una opinión</h2>
         <Field label="Nombre del cliente" hint="Se genera un link que sirve una sola vez, así nadie puede dejar opiniones falsas." htmlFor="cn">
           <Input id="cn" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Laura" maxLength={60} />
         </Field>
       </div>
       <div>
-        <p className="mb-2 text-sm font-semibold">Mensaje que se envía</p>
+        <p className="mb-1 text-sm font-semibold">Mensaje que se envía</p>
         <div className="rounded-xl bg-neutral-200/60 p-3 text-sm leading-relaxed">{previewMessage}</div>
         {create.isError && (
           <div className="mt-2">
@@ -63,14 +63,11 @@ function InviteCard({ onClose }) {
           </div>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button onClick={sendWhatsApp} disabled={!name.trim()} loading={create.isPending}>
+          <Button size="sm" onClick={sendWhatsApp} disabled={!name.trim()} loading={create.isPending}>
             <WhatsAppIcon size={16} /> Enviar por WhatsApp
           </Button>
-          <Button variant="secondary" onClick={copyLink} disabled={!name.trim()}>
+          <Button variant="secondary" size="sm" onClick={copyLink} disabled={!name.trim()}>
             <Copy size={15} /> Copiar link
-          </Button>
-          <Button variant="ghost" onClick={onClose} className="ml-auto">
-            Cerrar
           </Button>
         </div>
       </div>
@@ -81,7 +78,6 @@ function InviteCard({ onClose }) {
 export default function Reviews() {
   const toast = useToast();
   const [tab, setTab] = useState('ALL');
-  const [inviteOpen, setInviteOpen] = useState(true);
   const { data, isLoading } = useAdminList('reviews', '/admin/reviews', { status: tab === 'ALL' ? undefined : tab });
   const setStatus = useAdminMutation(({ id, status }) => patch(`/admin/reviews/${id}`, { status }), ['reviews']);
   const counts = data?.counts || {};
@@ -90,39 +86,43 @@ export default function Reviews() {
     <>
       <PageHeader
         title="Opiniones"
-        subtitle={data ? `Promedio ${data.average ? decimal(data.average) : '—'} de 5 · ${counts.ALL} opiniones recibidas · ${counts.PUBLISHED} publicadas` : ' '}
-        actions={
-          <Button onClick={() => setInviteOpen(true)}>
-            <MessageCircle size={17} /> Pedir opinión a un cliente
-          </Button>
-        }
+        subtitle={data ? `${counts.ALL} opiniones recibidas · ${counts.PUBLISHED} publicadas` : ' '}
       />
-      {inviteOpen && <InviteCard onClose={() => setInviteOpen(false)} />}
+      <InviteCard />
 
-      <Segmented
-        className="mb-4"
-        value={tab}
-        onChange={setTab}
-        options={[
-          { value: 'ALL', label: `Todas (${counts.ALL ?? 0})` },
-          { value: 'NEW', label: `Nuevas (${counts.NEW ?? 0})` },
-          { value: 'PUBLISHED', label: `Publicadas (${counts.PUBLISHED ?? 0})` },
-          { value: 'HIDDEN', label: `Ocultas (${counts.HIDDEN ?? 0})` },
-        ]}
-      />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'ALL', label: `Todas (${counts.ALL ?? 0})` },
+            { value: 'NEW', label: `Nuevas (${counts.NEW ?? 0})` },
+            { value: 'PUBLISHED', label: `Publicadas (${counts.PUBLISHED ?? 0})` },
+            { value: 'HIDDEN', label: `Ocultas (${counts.HIDDEN ?? 0})` },
+          ]}
+        />
+        {/* Promedio de todas las opiniones recibidas */}
+        <div className="flex items-center gap-2.5">
+          <span className="text-2xl font-semibold">{data?.average ? decimal(data.average) : '—'}</span>
+          <span>
+            <Stars value={data?.average || 0} size={16} />
+            <span className="block text-xs text-muted">{data?.average ? `Promedio de ${counts.ALL} ${counts.ALL === 1 ? 'opinión' : 'opiniones'}` : 'Sin opiniones todavía'}</span>
+          </span>
+        </div>
+      </div>
 
       {isLoading ? (
         <Spinner />
       ) : !data?.items.length ? (
         <div className="card">
-          <Empty>No hay opiniones acá.</Empty>
+          <Empty>No hay opiniones.</Empty>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {data.items.map((r) => {
             const published = r.status === 'PUBLISHED';
             return (
-              <div key={r.id} className="card flex flex-wrap items-center gap-4 p-5">
+              <div key={r.id} className="card flex flex-wrap items-center gap-3 p-4 sm:p-5">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Stars value={r.rating} />

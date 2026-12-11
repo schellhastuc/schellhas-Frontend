@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { errorMessage, fieldErrors, toFormData } from '../../api/client';
 import { del, patch, post, useAdminMutation, useCategories } from '../../api/admin';
-import { Button, Empty, ErrorBox, Field, Input, Spinner, Thumb, Toggle, useToast } from '../../components/ui';
+import { Button, Empty, ErrorBox, Field, Input, Spinner, Thumb, Toggle, useConfirm, useSuccess, useToast } from '../../components/ui';
 import PageHeader from '../../components/admin/PageHeader';
 import ImageField from '../../components/admin/ImageField';
 import { SortableItem, SortableList } from '../../components/admin/Sortable';
@@ -10,6 +10,8 @@ const EMPTY = { name: '', subtitle: '', showOnHome: true };
 
 function CategoryForm({ category, onDone }) {
   const toast = useToast();
+  const success = useSuccess();
+  const confirm = useConfirm();
   const [form, setForm] = useState(EMPTY);
   const [file, setFile] = useState(null);
   useEffect(() => {
@@ -31,7 +33,7 @@ function CategoryForm({ category, onDone }) {
     e.preventDefault();
     save.mutate(undefined, {
       onSuccess: () => {
-        toast(category ? 'Categoría guardada' : 'Categoría creada');
+        success(category ? '¡Categoría guardada!' : '¡Categoría creada!', 'Los cambios se guardaron correctamente.');
         if (!category) {
           setForm(EMPTY);
           setFile(null);
@@ -72,9 +74,8 @@ function CategoryForm({ category, onDone }) {
               variant="danger"
               className="ml-auto"
               loading={remove.isPending}
-              onClick={() => {
-                // eslint-disable-next-line no-alert
-                if (window.confirm(`¿Borrar la categoría "${category.name}"?`)) remove.mutate(undefined, { onSuccess: () => { toast('Categoría borrada'); onDone(); } });
+              onClick={async () => {
+                if (await confirm({ title: `¿Borrar la categoría "${category.name}"?`, confirmText: 'Borrar', danger: true })) remove.mutate(undefined, { onSuccess: () => { toast('Categoría borrada'); onDone(); } });
               }}
             >
               Borrar

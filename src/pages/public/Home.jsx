@@ -5,7 +5,7 @@ import { Spinner } from '../../components/ui';
 import HeroCarousel from '../../components/public/HeroCarousel';
 import ProductCard from '../../components/public/ProductCard';
 import ServiceIcon from '../../components/public/ServiceIcon';
-import { AboutUs, HowToBuy, Location, ReviewsSection, SectionHeader } from '../../components/public/Sections';
+import { AboutSummary, Faq, HowToBuy, Location, ReviewsSection, SectionHeader } from '../../components/public/Sections';
 
 const SeeAll = ({ to, children }) => (
   <Link to={to} className="text-sm font-medium text-brand underline underline-offset-2">
@@ -20,7 +20,7 @@ export default function Home() {
   if (isLoading) return <Spinner className="min-h-[60vh] items-center" />;
 
   return (
-    <div className="space-y-16 pt-6 sm:space-y-20">
+    <div className="space-y-[38px] pt-6 sm:space-y-[45px]">
       {isError && <p className="container-page text-center text-muted">No pudimos cargar el catálogo. Probá de nuevo en unos minutos.</p>}
 
       {data?.banners?.length > 0 && (
@@ -43,19 +43,16 @@ export default function Home() {
       {data?.categories?.length > 0 && (
         <section className="container-page">
           <SectionHeader title="Categorías" />
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {data.categories.map((c) => (
-              <Link
-                key={c.id}
-                to={`/catalogo/${c.slug}`}
-                className="group relative flex aspect-[6/5] flex-col justify-end overflow-hidden rounded-2xl bg-neutral-200/70 p-4 transition hover:shadow-md"
-              >
-                {c.imageUrl && <img src={c.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:scale-105" loading="lazy" />}
-                {c.imageUrl && <span className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/30 to-transparent" />}
-                <span className="relative">
+              <Link key={c.id} to={`/catalogo/${c.slug}`} className="group card overflow-hidden transition hover:shadow-md">
+                <div className="aspect-[2/1] overflow-hidden bg-neutral-200/70">
+                  {c.imageUrl && <img src={c.imageUrl} alt="" className="size-full object-cover transition group-hover:scale-105" loading="lazy" />}
+                </div>
+                <div className="px-4 py-3">
                   <span className="block text-base font-semibold sm:text-lg">{c.name}</span>
                   {c.subtitle && <span className="block text-xs text-ink/70">{c.subtitle}</span>}
-                </span>
+                </div>
               </Link>
             ))}
           </div>
@@ -79,8 +76,9 @@ export default function Home() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {data.services.map((s) => (
               <Link key={s.id} to={`/servicios#${s.slug}`} className="card overflow-hidden transition hover:shadow-md">
-                <div className="grid aspect-[4/3] place-items-center border-b border-line bg-white">
-                  {s.imageUrl ? <img src={s.imageUrl} alt="" className="h-full w-full object-contain p-4" loading="lazy" /> : <ServiceIcon name={s.icon} size={40} className="text-neutral-300" />}
+                {/* Alto fijo para todas (rectangular), con margen blanco alrededor de la foto */}
+                <div className="relative grid aspect-[15/9] place-items-center overflow-hidden border-b border-line bg-white">
+                  {s.imageUrl ? <img src={s.imageUrl} alt="" className="absolute inset-3 size-[calc(100%-1.5rem)] rounded-lg object-cover" loading="lazy" /> : <ServiceIcon name={s.icon} size={40} className="text-neutral-300" />}
                 </div>
                 <div className="p-4">
                   <span className="mb-3 grid size-9 place-items-center rounded-lg bg-brand-soft text-brand">
@@ -98,8 +96,9 @@ export default function Home() {
         </section>
       )}
 
+      <AboutSummary photoUrl={data?.banners?.[0]?.imageUrl} />
       <HowToBuy />
-      <AboutUs />
+      <Faq />
       <ReviewsSection reviews={data?.reviews} summary={data?.reviewSummary} />
       <Location branches={branches} />
     </div>

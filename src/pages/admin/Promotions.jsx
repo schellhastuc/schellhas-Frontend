@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { errorMessage, fieldErrors } from '../../api/client';
 import { del, patch, post, useAdminList, useAdminMutation, useProductOptions } from '../../api/admin';
-import { Badge, Button, Empty, ErrorBox, Field, Input, Segmented, Select, Spinner, Thumb, Toggle, useToast } from '../../components/ui';
+import { Badge, Button, Empty, ErrorBox, Field, Input, Segmented, Select, Spinner, Thumb, Toggle, useConfirm, useSuccess, useToast } from '../../components/ui';
 import PageHeader from '../../components/admin/PageHeader';
 import ProductCard from '../../components/public/ProductCard';
 import { inputDate, money, shortDate } from '../../lib/format';
@@ -15,7 +15,8 @@ const plusDays = (n) => inputDate(new Date(Date.now() + n * 86400000));
 const emptyForm = (productId = '') => ({ productId, type: 'PERCENT', value: 15, startsAt: today(), endsAt: plusDays(10), active: true, showOnHome: true });
 
 function PromoForm({ promo, initialProductId, onClose }) {
-  const toast = useToast();
+  const success = useSuccess();
+  const confirm = useConfirm();
   const { data: products = [] } = useProductOptions();
   const [form, setForm] = useState(() => emptyForm(initialProductId));
   useEffect(() => {
@@ -36,13 +37,10 @@ function PromoForm({ promo, initialProductId, onClose }) {
   const product = products.find((p) => String(p.id) === String(form.productId));
   const value = Number(String(form.value).replace(/\./g, '').replace(',', '.')) || 0;
 
-  const save = useAdminMutation(
-    () => {
-      const body = { ...form, productId: Number(form.productId), value };
-      return promo ? patch(`/admin/promotions/${promo.id}`, body) : post('/admin/promotions', body);
-    },
-    ['promotions', 'products'],
-  );
+  const save = useAdminMutation(() => {
+    const body = { ...form, productId: Number(form.productId), value };
+    return promo ? patch(`/admin/promotions/${promo.id}`, body) : post('/admin/promotions', body);
+  }, ['promotions', 'products']);
   const remove = useAdminMutation(() => del(`/admin/promotions/${promo.id}`), ['promotions', 'products']);
   const errs = fieldErrors(save.error);
 
@@ -67,14 +65,14 @@ function PromoForm({ promo, initialProductId, onClose }) {
     e.preventDefault();
     save.mutate(undefined, {
       onSuccess: () => {
-        toast(promo ? 'Promoción guardada' : 'Promoción creada');
+        success(promo ? '¡Promoción guardada!' : '¡Promoción creada!', 'Los cambios se guardaron correctamente.');
         onClose();
       },
     });
   };
 
   return (
-    <form onSubmit={submit} className="card mb-6 grid gap-6 p-6 lg:grid-cols-[1fr_210px]">
+    <form onSubmit={submit} className="card mb-6 grid gap-6 p-6 lg:grid-cols-[1fr_280px]">
       <div className="space-y-4">
         <h2 className="text-lg font-semibold">{promo ? 'Editar promoción' : 'Nueva promoción'}</h2>
         <Field label="Producto" error={errs.productId} htmlFor="pp">
@@ -87,37 +85,39 @@ function PromoForm({ promo, initialProductId, onClose }) {
             ))}
           </Select>
         </Field>
-        <Field label="Tipo de descuento">
-          <Segmented
-            value={form.type}
-            onChange={(t) => setForm((f) => ({ ...f, type: t, value: t === 'PERCENT' ? 15 : Math.round(basePrice * 0.85) }))}
-            options={[
-              { value: 'PERCENT', label: 'Porcentaje' },
-              { value: 'FIXED', label: 'Precio fijo' },
-            ]}
-            className="w-full max-w-xs [&>button]:flex-1"
-          />
-        </Field>
-        <Field label={form.type === 'PERCENT' ? 'Descuento' : 'Precio con descuento'} error={errs.value}>
-          {form.type === 'PERCENT' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {PERCENTS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => set('value')(p)}
-                  className={`h-10 w-14 rounded-xl border text-sm font-semibold ${value === p ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-paper'}`}
-                >
-                  {p}%
-                </button>
-              ))}
-              <Input value={form.value} onChange={set('value')} className="!h-10 w-20" inputMode="decimal" aria-label="Otro porcentaje" />
-              <span className="text-sm text-muted">%</span>
-            </div>
-          ) : (
-            <Input prefix="$" value={form.value} onChange={set('value')} inputMode="decimal" className="max-w-xs" />
-          )}
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+          <Field label="Tipo de descuento">
+            <Segmented
+              value={form.type}
+              onChange={(t) => setForm((f) => ({ ...f, type: t, value: t === 'PERCENT' ? 15 : Math.round(basePrice * 0.85) }))}
+              options={[
+                { value: 'PERCENT', label: 'Porcentaje' },
+                { value: 'FIXED', label: 'Precio fijo' },
+              ]}
+              className="w-full sm:w-auto [&>button]:flex-1"
+            />
+          </Field>
+          <Field label={form.type === 'PERCENT' ? 'Descuento' : 'Precio con descuento'} error={errs.value}>
+            {form.type === 'PERCENT' ? (
+              <div className="flex items-center gap-1.5">
+                {PERCENTS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => set('value')(p)}
+                    className={`h-10 w-12 shrink-0 rounded-xl border text-sm font-semibold ${value === p ? 'border-brand bg-brand text-white' : 'border-line bg-white hover:bg-paper'}`}
+                  >
+                    {p}%
+                  </button>
+                ))}
+                <Input value={form.value} onChange={set('value')} className="!h-10 !w-14 shrink-0 !px-2 text-center" inputMode="decimal" placeholder="Otro" aria-label="Otro porcentaje" />
+                <span className="text-sm text-muted">%</span>
+              </div>
+            ) : (
+              <Input prefix="$" value={form.value} onChange={set('value')} inputMode="decimal" className="max-w-xs" />
+            )}
+          </Field>
+        </div>
         {product && !product.price && <p className="text-sm text-brand">Este producto no tiene precio cargado: la promo no se va a ver.</p>}
         <div className="grid grid-cols-2 gap-4">
           <Field label="Desde" error={errs.startsAt} htmlFor="from">
@@ -128,39 +128,44 @@ function PromoForm({ promo, initialProductId, onClose }) {
           </Field>
         </div>
         <p className="text-xs text-muted">Cuando vence, el producto vuelve solo a su precio normal.</p>
-        <div className="flex max-w-sm items-center justify-between">
-          <span className="text-[15px]">Mostrar en “Promociones” del inicio</span>
+      </div>
+      <div>
+        <p className="mb-2 text-sm font-semibold">Así se ve en la página</p>
+        {/* La foto de la vista previa va más baja que en la página para que el bloque ocupe menos */}
+        <div className="pointer-events-none [&_.relative]:aspect-[16/9]">
+          <ProductCard product={previewProduct} showCategory />
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span className="text-sm">Mostrar en “Promociones” del inicio</span>
           <Toggle checked={form.showOnHome} onChange={set('showOnHome')} label="Mostrar en el inicio" />
         </div>
-        {save.isError && <ErrorBox>{errorMessage(save.error)}</ErrorBox>}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={save.isPending}>
+        {save.isError && (
+          <div className="mt-3">
+            <ErrorBox>{errorMessage(save.error)}</ErrorBox>
+          </div>
+        )}
+        <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+          <Button type="submit" size="sm" loading={save.isPending}>
             Guardar promoción
           </Button>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Cancelar
           </Button>
           {promo && (
             <Button
               variant="danger"
-              className="ml-auto"
+              size="sm"
+              className="col-span-2"
               loading={remove.isPending}
-              onClick={() => {
-                // eslint-disable-next-line no-alert
-                if (window.confirm('¿Borrar esta promoción?')) remove.mutate(undefined, { onSuccess: onClose });
+              onClick={async () => {
+                if (await confirm({ title: '¿Borrar esta promoción?', message: 'El producto vuelve a su precio normal.', confirmText: 'Borrar', danger: true }))
+                  remove.mutate(undefined, { onSuccess: onClose });
               }}
             >
-              Borrar
+              Borrar promoción
             </Button>
           )}
         </div>
-      </div>
-      <div>
-        <p className="mb-2 text-sm font-semibold">Así se ve en la página</p>
-        <div className="pointer-events-none">
-          <ProductCard product={previewProduct} showCategory />
-        </div>
-        {!product?.price && <p className="mt-2 text-xs text-muted">Precios de ejemplo.</p>}
       </div>
     </form>
   );
