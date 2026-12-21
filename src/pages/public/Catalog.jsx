@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { usePublicBrands, usePublicCategories, usePublicProducts } from '../../api/public';
+import { usePublicBrands, usePublicCategories, usePublicProducts, usePublicPromotions } from '../../api/public';
 import { Empty, Spinner } from '../../components/ui';
 import Breadcrumbs from '../../components/public/Breadcrumbs';
 import ProductCard from '../../components/public/ProductCard';
+import PromoCard from '../../components/public/PromoCard';
 
 const AUDIENCE_FILTERS = [
   { value: 'MUJER', label: 'Mujer' },
@@ -51,6 +52,9 @@ export default function Catalog() {
     pageSize: 12,
   };
   const { data, isLoading, isFetching } = usePublicProducts(query);
+  // En "Solo en promoción" también se muestran las promociones libres (si no hay otros filtros aplicados)
+  const { data: customPromos = [] } = usePublicPromotions();
+  const showCustomPromos = promo && !q && !selectedCats.length && !selectedBrands.length && !audiences.length && page === 1 && customPromos.length > 0;
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
@@ -164,10 +168,17 @@ export default function Catalog() {
         )}
 
         <div className={isFetching && !isLoading ? 'opacity-60 transition' : ''}>
+          {showCustomPromos && (
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+              {customPromos.map((p) => (
+                <PromoCard key={p.id} promo={p} />
+              ))}
+            </div>
+          )}
           {isLoading ? (
             <Spinner />
           ) : !data?.items.length ? (
-            <Empty>No encontramos productos con esos filtros.</Empty>
+            showCustomPromos ? null : <Empty>No encontramos productos con esos filtros.</Empty>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
               {data.items.map((p) => (

@@ -8,6 +8,7 @@ import Catalog from './pages/public/Catalog';
 import ProductDetail from './pages/public/ProductDetail';
 import Services from './pages/public/Services';
 import About from './pages/public/About';
+import PromoDetail from './pages/public/PromoDetail';
 import ReviewForm from './pages/public/ReviewForm';
 import NotFound from './pages/public/NotFound';
 
@@ -21,7 +22,8 @@ const Promotions = lazy(() => import('./pages/admin/Promotions'));
 const Banners = lazy(() => import('./pages/admin/Banners'));
 const AdminServices = lazy(() => import('./pages/admin/Services'));
 const Reviews = lazy(() => import('./pages/admin/Reviews'));
-const Stats = lazy(() => import('./pages/admin/Stats'));
+// Estadísticas en pausa hasta conectar Google Analytics: descomentar esta línea, la ruta y el ítem del menú (AdminLayout.jsx).
+// const Stats = lazy(() => import('./pages/admin/Stats'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
 
 function ScrollAndTrack() {
@@ -54,6 +56,7 @@ export default function App() {
             <Route path="catalogo/:categorySlug" element={<Catalog />} />
             <Route path="promociones" element={<Navigate to="/catalogo?promo=1" replace />} />
             <Route path="producto/:slug" element={<ProductDetail />} />
+            <Route path="promocion/:slug" element={<PromoDetail />} />
             <Route path="servicios" element={<Services />} />
             <Route path="quienes-somos" element={<About />} />
             <Route path="*" element={<NotFound />} />
@@ -74,7 +77,7 @@ export default function App() {
             <Route path="portada" element={<Banners />} />
             <Route path="servicios" element={<AdminServices />} />
             <Route path="opiniones" element={<Reviews />} />
-            <Route path="estadisticas" element={<Stats />} />
+            {/* <Route path="estadisticas" element={<Stats />} /> */}
             <Route path="ajustes" element={<Settings />} />
           </Route>
         </Routes>

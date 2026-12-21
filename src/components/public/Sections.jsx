@@ -6,7 +6,7 @@ import { Stars } from '../ui';
 import { decimal, timeAgo } from '../../lib/format';
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from '../icons';
 import { useWhatsApp } from '../../context/WhatsAppContext';
-import { BRANCH_MAPS, BRANCHES_FALLBACK, HOURS, SOCIAL, mapEmbedUrl } from '../../lib/site';
+import { BRANCHES_FALLBACK, HOURS, SOCIAL, branchMapQuery, branchMapsLink, mapEmbedUrl } from '../../lib/site';
 
 export function SectionHeader({ title, action, className = '' }) {
   return (
@@ -158,18 +158,18 @@ const PURPOSE = [
 ];
 
 // Para usar una foto del local o del equipo: guardarla como /public/local.jpg y poner esto en true.
-const HAS_LOCAL_PHOTO = false;
+const HAS_LOCAL_PHOTO = true;
 
 const ABOUT_STATS = [
-  ['140', 'años de trayectoria'],
-  ['2', 'locales: centro y Yerba Buena'],
-  ['1 a 1', 'atención personalizada'],
+  ['140', 'Años de trayectoria'],
+  ['2', 'Locales en Tucumán: San Miguel de Tucumán y Yerba Buena.'],
+  ['1 a 1', 'Atención personalizada'],
 ];
 
 /** Foto de "Quiénes somos": la del local si existe; si no, la que se pase (ej. la de la portada); si no, el panel "Desde 1887". */
 function AboutPhoto({ fallbackUrl, className = '' }) {
   const src = HAS_LOCAL_PHOTO ? '/local.jpg' : fallbackUrl;
-  if (src) return <img src={src} alt="Ópticas Schellhas" className={`size-full object-cover ${className}`} loading="lazy" />;
+  if (src) return <img src={src} alt="Frente del local de Ópticas Schellhas" className={`size-full object-cover ${className}`} loading="lazy" />;
   return (
     <div className={`flex size-full flex-col justify-between bg-brand p-8 text-white ${className}`}>
       <p className="font-serif text-xl italic">Desde</p>
@@ -223,7 +223,7 @@ export function AboutSummary({ photoUrl }) {
 export function AboutFull() {
   return (
     <div className="space-y-6">
-      {/* Nuestra historia: texto 60% · foto 40% (public/historia.jpg) */}
+      {/* Nuestra historia: texto 60% · foto 40% (public/local-centro.jpg) */}
       <section className="card grid overflow-hidden md:grid-cols-[60%_40%]">
         <div className="p-6 sm:p-8">
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Nuestra historia</h2>
@@ -234,14 +234,14 @@ export function AboutFull() {
           </div>
         </div>
         <div className="order-first min-h-64 md:order-none">
-          <img src="/historia.jpg" alt="Local de Ópticas Schellhas" className="size-full object-cover" />
+          <img src="/local-centro.jpg" alt="Local de Ópticas Schellhas en San Miguel de Tucumán" className="size-full object-cover" />
         </div>
       </section>
 
-      {/* Nuestro propósito: foto 40% · texto 60% */}
+      {/* Nuestro propósito: foto 40% (public/local-yerba-buena.jpg) · texto 60% */}
       <section className="card grid overflow-hidden md:grid-cols-[40%_60%]">
         <div className="min-h-64">
-          <img src="/historia.jpg" alt="Local de Ópticas Schellhas" className="size-full object-cover" loading="lazy" />
+          <img src="/local-yerba-buena.jpg" alt="Local de Ópticas Schellhas en Yerba Buena" className="size-full object-cover" loading="lazy" />
         </div>
         <div className="p-6 sm:p-8">
           <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Nuestro propósito</h2>
@@ -294,7 +294,6 @@ export function Location({ branches }) {
   const list = [...(branches?.length ? branches : BRANCHES_FALLBACK)].sort((x, y) => (x.key === 'yerba-buena' ? -1 : y.key === 'yerba-buena' ? 1 : 0));
   const [selected, setSelected] = useState(null);
   const current = list.find((b) => b.key === selected) || list[0];
-  const map = BRANCH_MAPS[current?.key];
   return (
     <section id="ubicacion" className="container-page scroll-mt-24">
       <div className="grid gap-6 md:grid-cols-[300px_1fr]">
@@ -315,9 +314,9 @@ export function Location({ branches }) {
                     <span>
                       <b className="block">{b.name}</b>
                       <span className="text-ink/70">{b.address}</span>
-                      {BRANCH_MAPS[b.key] && active && (
+                      {active && (
                         <a
-                          href={BRANCH_MAPS[b.key].link}
+                          href={branchMapsLink(b)}
                           target="_blank"
                           rel="noreferrer"
                           onClick={(e) => e.stopPropagation()}
@@ -357,11 +356,11 @@ export function Location({ branches }) {
           </div>
         </div>
         <div className="min-h-80 overflow-hidden rounded-2xl bg-neutral-200">
-          {map && (
+          {current && (
             <iframe
               key={current.key}
               title={`Mapa del local ${current.name}`}
-              src={mapEmbedUrl(map.query)}
+              src={mapEmbedUrl(branchMapQuery(current))}
               className="h-full min-h-80 w-full border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

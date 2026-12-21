@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Plus } from 'lucide-react';
+import { ExternalLink, Move, Plus, ZoomIn } from 'lucide-react';
 import { errorMessage, fieldErrors, toFormData } from '../../api/client';
 import { del, patch, post, useAdminList, useAdminMutation, useCategories } from '../../api/admin';
 import { Button, Empty, ErrorBox, Field, Input, Modal, Segmented, Select, Spinner, Textarea, Thumb, Toggle, useConfirm, useSuccess, useToast } from '../../components/ui';
@@ -8,7 +8,7 @@ import ImageField from '../../components/admin/ImageField';
 import { SortableItem, SortableList } from '../../components/admin/Sortable';
 import { HeroSlide } from '../../components/public/HeroCarousel';
 
-const EMPTY = { layout: 'SPLIT', kicker: '', title: '', text: '', buttonText: 'Ver catálogo', buttonTarget: 'catalogo', visible: true };
+const EMPTY = { layout: 'SPLIT', kicker: '', title: '', text: '', buttonText: 'Ver catálogo', buttonTarget: 'catalogo', visible: true, imageX: 50, imageY: 50, imageZoom: 100 };
 
 // "Texto + foto" tiene alto fijo: límite de palabras para que el texto entre (el backend valida lo mismo).
 const WORD_LIMITS = { kicker: 5, title: 7, text: 20 };
@@ -34,6 +34,9 @@ const toForm = (b) =>
         buttonText: b.buttonText || '',
         buttonTarget: b.buttonTarget,
         visible: b.visible,
+        imageX: b.imageX ?? 50,
+        imageY: b.imageY ?? 50,
+        imageZoom: b.imageZoom ?? 100,
       }
     : EMPTY;
 
@@ -70,6 +73,12 @@ function BannerModal({ banner, onClose }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [localError, setLocalError] = useState(null);
+
+  // Foto nueva: arranca centrada
+  const changeFile = (f) => {
+    setFile(f);
+    setForm((prev) => ({ ...prev, imageX: 50, imageY: 50, imageZoom: 100 }));
+  };
 
   useEffect(() => {
     if (!file) {
@@ -161,14 +170,48 @@ function BannerModal({ banner, onClose }) {
         <div className="grid gap-3 sm:grid-cols-[minmax(0,42rem)_1fr]">
           <div>
             <p className="mb-1 text-sm font-semibold">Vista previa</p>
-            <HeroSlide preview banner={{ ...form, title: form.title || (isImage ? '' : 'Título del banner'), imageUrl }} />
+            <HeroSlide
+              preview
+              banner={{ ...form, title: form.title || (isImage ? '' : 'Título del banner'), imageUrl }}
+              onImageMove={(pos) => setForm((f) => ({ ...f, ...pos }))}
+            />
+            {imageUrl && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                <span className="inline-flex items-center gap-1">
+                  <Move size={12} /> Arrastrá la imagen para elegir qué parte se ve.
+                </span>
+                <label className="!mb-0 inline-flex items-center gap-2">
+                  <ZoomIn size={13} /> Zoom
+                  <input
+                    type="range"
+                    min={100}
+                    max={300}
+                    step={5}
+                    value={form.imageZoom}
+                    onChange={(e) => setForm((f) => ({ ...f, imageZoom: Number(e.target.value) }))}
+                    className="!h-4 w-28 accent-brand"
+                    aria-label="Zoom de la imagen"
+                  />
+                  <span className="w-9 tabular-nums">{form.imageZoom}%</span>
+                </label>
+                {(form.imageX !== 50 || form.imageY !== 50 || form.imageZoom !== 100) && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, imageX: 50, imageY: 50, imageZoom: 100 }))}
+                    className="font-medium text-ink underline underline-offset-2"
+                  >
+                    Restablecer
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <Field label={isImage ? 'Imagen *' : 'Foto'}>
             <div className="[&>div]:flex-col [&>div]:items-stretch">
               <ImageField
                 currentUrl={banner?.imageUrl}
                 file={file}
-                onChange={setFile}
+                onChange={changeFile}
                 label={imageUrl ? (isImage ? 'Cambiar imagen' : 'Cambiar foto') : isImage ? 'Subir imagen' : 'Subir foto'}
                 accept="image/jpeg,image/png"
                 hint={isImage ? 'JPG o PNG. Medida: 1920 × 640 px (3 a 1). Con esa medida se ve entera; con otra, se recortan los bordes.' : 'JPG o PNG. Horizontal, ideal 1500 × 620 px.'}
@@ -229,9 +272,11 @@ function BannerModal({ banner, onClose }) {
             <Button variant="secondary" size="sm" onClick={requestClose}>
               Cancelar
             </Button>
-            <Button type="submit" size="sm" loading={save.isPending}>
-              {banner ? 'Guardar cambios' : 'Crear banner'}
-            </Button>
+            {dirty && (
+              <Button type="submit" size="sm" loading={save.isPending}>
+                {banner ? 'Guardar cambios' : 'Crear banner'}
+              </Button>
+            )}
           </div>
         </div>
       </form>

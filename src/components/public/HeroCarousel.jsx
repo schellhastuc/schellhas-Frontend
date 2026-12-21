@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { WhatsAppIcon } from '../icons';
@@ -15,7 +15,62 @@ export function bannerAction(target = 'catalogo') {
   return { to: '/catalogo' };
 }
 
-export function HeroSlide({ banner, preview = false }) {
+const clamp = (v) => Math.min(100, Math.max(0, Math.round(v)));
+
+/**
+ * Imagen del banner con su encuadre: imageX / imageY (0-100 %) y zoom (100 = sin zoom).
+ * La posición se usa como object-position y como centro del zoom, así 0 % muestra un borde y 100 % el otro.
+ * Con `onMove` (vista previa del panel) se puede arrastrar para elegir qué parte de la foto se ve.
+ * El contenedor tiene que tener overflow-hidden (el zoom agranda la imagen).
+ */
+function BannerImage({ src, alt = '', x = 50, y = 50, zoom = 100, onMove, className }) {
+  const ref = useRef(null);
+  const drag = useRef(null);
+  const style = { objectPosition: `${x}% ${y}%`, transform: zoom > 100 ? `scale(${zoom / 100})` : undefined, transformOrigin: `${x}% ${y}%` };
+  if (!onMove) return <img src={src} alt={alt} className={className} style={style} />;
+
+  const start = (e) => {
+    const img = ref.current;
+    if (!img?.naturalWidth) return;
+    e.preventDefault();
+    img.setPointerCapture(e.pointerId);
+    // Cuánto "sobra" de la imagen (en px) fuera del recuadro: por object-fit: cover y por el zoom
+    const cw = img.offsetWidth;
+    const ch = img.offsetHeight;
+    const cover = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+    const s = zoom / 100;
+    drag.current = { px: e.clientX, py: e.clientY, x, y, overX: s * img.naturalWidth * cover - cw, overY: s * img.naturalHeight * cover - ch };
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    // Arrastrar hacia la derecha muestra más del lado izquierdo de la foto (el % baja)
+    onMove({
+      imageX: d.overX > 1 ? clamp(d.x - ((e.clientX - d.px) / d.overX) * 100) : d.x,
+      imageY: d.overY > 1 ? clamp(d.y - ((e.clientY - d.py) / d.overY) * 100) : d.y,
+    });
+  };
+  const end = () => {
+    drag.current = null;
+  };
+  return (
+    <img
+      ref={ref}
+      src={src}
+      alt={alt}
+      draggable={false}
+      className={`${className} cursor-grab touch-none select-none active:cursor-grabbing`}
+      style={style}
+      onPointerDown={start}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      title="Arrastrá la imagen para acomodarla"
+    />
+  );
+}
+
+export function HeroSlide({ banner, preview = false, onImageMove }) {
   const { openWhatsApp } = useWhatsApp();
   const action = bannerAction(banner.buttonTarget);
   const primaryClass = 'inline-flex h-10 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark';
@@ -33,7 +88,7 @@ export function HeroSlide({ banner, preview = false }) {
   // entra justa, si tiene otra proporción se recortan un poco los bordes. Toda la imagen es el link.
   if (banner.layout === 'IMAGE') {
     const img = banner.imageUrl ? (
-      <img src={banner.imageUrl} alt={banner.title || ''} className="block aspect-[3/1] w-full object-cover" />
+      <BannerImage src={banner.imageUrl} alt={banner.title || ''} x={banner.imageX} y={banner.imageY} zoom={banner.imageZoom} onMove={onImageMove} className="block aspect-[3/1] w-full object-cover" />
     ) : (
       <span className="grid aspect-[3/1] w-full place-items-center bg-paper text-sm text-neutral-400">Sin imagen</span>
     );
@@ -79,9 +134,9 @@ export function HeroSlide({ banner, preview = false }) {
           )}
         </div>
       </div>
-      <div className={`order-1 bg-paper ${preview ? 'aspect-[12/5] sm:order-2 sm:aspect-auto' : 'aspect-[12/5] md:order-2 md:aspect-auto md:min-h-80 lg:min-h-0'}`}>
+      <div className={`order-1 overflow-hidden bg-paper ${preview ? 'aspect-[12/5] sm:order-2 sm:aspect-auto' : 'aspect-[12/5] md:order-2 md:aspect-auto md:min-h-80 lg:min-h-0'}`}>
         {banner.imageUrl ? (
-          <img src={banner.imageUrl} alt="" className="size-full object-cover" />
+          <BannerImage src={banner.imageUrl} x={banner.imageX} y={banner.imageY} zoom={banner.imageZoom} onMove={onImageMove} className="size-full object-cover" />
         ) : (
           <span className="grid size-full place-items-center text-sm text-neutral-400">Sin foto</span>
         )}

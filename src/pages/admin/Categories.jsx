@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { errorMessage, fieldErrors, toFormData } from '../../api/client';
 import { del, patch, post, useAdminMutation, useCategories } from '../../api/admin';
 import { Button, Empty, ErrorBox, Field, Input, Spinner, Thumb, Toggle, useConfirm, useSuccess, useToast } from '../../components/ui';
@@ -12,12 +12,15 @@ function CategoryForm({ category, onDone }) {
   const toast = useToast();
   const success = useSuccess();
   const confirm = useConfirm();
-  const [form, setForm] = useState(EMPTY);
+  const initial = useMemo(() => (category ? { name: category.name, subtitle: category.subtitle || '', showOnHome: category.showOnHome } : EMPTY), [category]);
+  const [form, setForm] = useState(initial);
   const [file, setFile] = useState(null);
   useEffect(() => {
-    setForm(category ? { name: category.name, subtitle: category.subtitle || '', showOnHome: category.showOnHome } : EMPTY);
+    setForm(initial);
     setFile(null);
-  }, [category]);
+  }, [initial]);
+  // "Guardar" solo aparece si hay algo para guardar
+  const dirty = !!file || JSON.stringify(form) !== JSON.stringify(initial);
 
   const save = useAdminMutation(
     () => {
@@ -62,9 +65,11 @@ function CategoryForm({ category, onDone }) {
       {save.isError && <ErrorBox>{errorMessage(save.error)}</ErrorBox>}
       {remove.isError && <ErrorBox>{errorMessage(remove.error)}</ErrorBox>}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" loading={save.isPending}>
-          Guardar
-        </Button>
+        {dirty && (
+          <Button type="submit" loading={save.isPending}>
+            Guardar
+          </Button>
+        )}
         {category && (
           <>
             <Button variant="secondary" onClick={onDone}>

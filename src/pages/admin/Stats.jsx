@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, RefreshCw } from 'lucide-react';
 import { errorMessage, get } from '../../api/client';
 import { Segmented, Spinner } from '../../components/ui';
@@ -138,12 +138,27 @@ function BarList({ title, rows, format = number, empty }) {
 
 export default function Stats() {
   const [range, setRange] = useState('30d');
+  const qc = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['stats', range],
     queryFn: () => get('/admin/stats', { range }),
     retry: false,
     staleTime: 10 * 60_000,
   });
+  // "Actualizar" le pide al servidor que vuelva a consultar Google Analytics (saltea la cache de 1 h)
+  const reload = async () => {
+    if (isError) return refetch();
+    setRefreshing(true);
+    try {
+      qc.setQueryData(['stats', range], await get('/admin/stats', { range, refresh: '1' }));
+    } catch {
+      refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+  const updatedAt = data?.updatedAt ? new Date(data.updatedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
     <>
@@ -157,7 +172,7 @@ export default function Stats() {
           <p className="mx-auto mt-1 max-w-lg text-sm text-muted">{errorMessage(error)}</p>
         </div>
       ) : (
-        <div className={`space-y-4 ${isFetching ? 'opacity-70' : ''}`}>
+        <div className={`space-y-4 ${isFetching || refreshing ? 'opacity-70' : ''}`}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Visitas" value={number(data.cards.visits.value)} footer={<Change value={data.cards.visits.change} />} />
             <StatCard label="Consultas por WhatsApp" value={number(data.cards.whatsapp.value)} footer={<Change value={data.cards.whatsapp.change} />} />
@@ -165,20 +180,25 @@ export default function Stats() {
             <StatCard label="Desde el celular" value={`${data.cards.mobilePercent}%`} footer={<span className="text-xs">del total de visitas</span>} />
           </div>
           <DailyChart data={data.perDay} />
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <BarList
               title="Más consultados por WhatsApp"
               rows={(data.topProducts || []).map((p) => ({ label: p.name, value: p.count }))}
               empty={data.topProducts === null ? 'Falta registrar la dimensión "item_name" en Google Analytics.' : 'Todavía no hay consultas en este período.'}
+            />
+            <BarList
+              title="Consultas por local"
+              rows={(data.byBranch || []).map((b) => ({ label: b.name, value: b.count }))}
+              empty={data.byBranch === null ? 'Falta registrar la dimensión "branch" en Google Analytics.' : 'Todavía no hay consultas en este período.'}
             />
             <BarList title="De dónde llegan" rows={data.sources.map((s) => ({ label: s.label, value: s.percent }))} format={(v) => `${v}%`} empty="Todavía no hay visitas en este período." />
           </div>
         </div>
       )}
       <p className="mt-4 flex items-center gap-2 text-xs text-muted">
-        Datos de Google Analytics. Se actualizan cada pocas horas.
-        <button type="button" onClick={() => refetch()} className="inline-flex items-center gap-1 underline underline-offset-2" aria-label="Actualizar">
-          <RefreshCw size={11} /> Actualizar
+        Datos de Google Analytics (pueden tardar unas horas en aparecer).{updatedAt && ` Última consulta: ${updatedAt} h.`}
+        <button type="button" onClick={reload} disabled={refreshing} className="inline-flex items-center gap-1 underline underline-offset-2" aria-label="Actualizar">
+          <RefreshCw size={11} className={refreshing ? 'animate-spin' : ''} /> Actualizar
         </button>
       </p>
     </>

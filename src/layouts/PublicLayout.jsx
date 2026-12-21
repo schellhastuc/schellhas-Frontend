@@ -1,24 +1,66 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Clock, MapPin, Menu, Search, X } from 'lucide-react';
 import Logo from '../components/Logo';
 import { WhatsAppIcon } from '../components/icons';
 import { useWhatsApp } from '../context/WhatsAppContext';
 import { useBranches } from '../api/public';
-import { BRANCH_MAPS, BRANCHES_FALLBACK, HOURS } from '../lib/site';
+import { BRANCHES_FALLBACK, HOURS, branchMapsLink } from '../lib/site';
 
 const NAV = [
-  { to: '/', label: 'Inicio', end: true },
-  { to: '/catalogo', label: 'Catálogo' },
-  { to: '/servicios', label: 'Servicios' },
-  { to: '/quienes-somos', label: 'Quiénes somos' },
-  { to: '/#como-comprar', label: 'Cómo comprar' },
-  { to: '/#ubicacion', label: 'Ubicación' },
+  { key: 'inicio', to: '/', label: 'Inicio' },
+  { key: 'catalogo', to: '/catalogo', label: 'Catálogo' },
+  { key: 'servicios', to: '/servicios', label: 'Servicios' },
+  { key: 'quienes-somos', to: '/quienes-somos', label: 'Quiénes somos' },
+  { key: 'como-comprar', to: '/#como-comprar', label: 'Cómo comprar' },
+  { key: 'ubicacion', to: '/#ubicacion', label: 'Ubicación' },
 ];
+
+// Secciones del inicio que tienen opción en el header (en el orden en que aparecen en la página)
+const HOME_SECTIONS = ['como-comprar', 'ubicacion'];
+
+/** Qué opción del header corresponde a donde está parado el usuario. En el inicio, sigue el scroll. */
+function useActiveNav() {
+  const { pathname } = useLocation();
+  const [homeSection, setHomeSection] = useState('inicio');
+
+  useEffect(() => {
+    if (pathname !== '/') return undefined;
+    const onScroll = () => {
+      let current = 'inicio';
+      for (const id of HOME_SECTIONS) {
+        const el = document.getElementById(id);
+        // Cuenta como "activa" cuando su parte de arriba pasó cerca del header
+        if (el && el.getBoundingClientRect().top <= 160) current = id;
+      }
+      // Al llegar al final de la página, la última sección (Ubicación) queda activa
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = HOME_SECTIONS[HOME_SECTIONS.length - 1];
+      setHomeSection(current);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [pathname]);
+
+  if (pathname === '/') return homeSection;
+  if (pathname.startsWith('/catalogo') || pathname.startsWith('/producto')) return 'catalogo';
+  if (pathname.startsWith('/servicios')) return 'servicios';
+  if (pathname.startsWith('/quienes-somos')) return 'quienes-somos';
+  return null;
+}
 
 function Header() {
   const [open, setOpen] = useState(false);
-  const linkClass = ({ isActive }) => `whitespace-nowrap text-sm xl:text-[15px] font-medium transition hover:text-brand ${isActive ? 'text-ink' : 'text-ink/90'}`;
+  const active = useActiveNav();
+  // La opción activa va en rojo con una rayita debajo
+  const linkClass = (isActive) =>
+    `relative whitespace-nowrap py-1 text-sm font-medium transition hover:text-brand xl:text-[15px] ${
+      isActive ? 'text-brand after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand' : 'text-ink/90'
+    }`;
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
       <div className="container-page relative flex h-[72px] items-center gap-6">
@@ -28,9 +70,9 @@ function Header() {
         {/* Opciones centradas en el header */}
         <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-5 whitespace-nowrap lg:flex xl:gap-7">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={linkClass}>
+            <Link key={n.key} to={n.to} className={linkClass(active === n.key)} aria-current={active === n.key ? 'page' : undefined}>
               {n.label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <button type="button" className="ml-auto rounded-lg p-2 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menú" aria-expanded={open}>
@@ -41,7 +83,13 @@ function Header() {
         <div className="border-t border-line bg-white lg:hidden">
           <div className="container-page flex flex-col gap-1 py-4">
             {NAV.map((n) => (
-              <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="rounded-lg px-2 py-2.5 font-medium hover:bg-paper">
+              <Link
+                key={n.key}
+                to={n.to}
+                onClick={() => setOpen(false)}
+                aria-current={active === n.key ? 'page' : undefined}
+                className={`rounded-lg px-2 py-2.5 font-medium ${active === n.key ? 'bg-brand-soft text-brand' : 'hover:bg-paper'}`}
+              >
                 {n.label}
               </Link>
             ))}
@@ -155,13 +203,9 @@ function Footer() {
             {list.map((b) => (
               <li key={b.key}>
                 <b className="block font-semibold">{b.name}</b>
-                {BRANCH_MAPS[b.key]?.link ? (
-                  <a href={BRANCH_MAPS[b.key].link} target="_blank" rel="noreferrer" className="text-white/80 hover:text-white hover:underline">
-                    {b.address}
-                  </a>
-                ) : (
-                  <span className="text-white/80">{b.address}</span>
-                )}
+                <a href={branchMapsLink(b)} target="_blank" rel="noreferrer" className="text-white/80 hover:text-white hover:underline">
+                  {b.address}
+                </a>
               </li>
             ))}
           </ul>

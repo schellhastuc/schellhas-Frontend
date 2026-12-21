@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { errorMessage, fieldErrors, toFormData } from '../../api/client';
 import { del, patch, post, useAdminList, useAdminMutation } from '../../api/admin';
 import { Button, Empty, ErrorBox, Field, Input, Spinner, Textarea, Thumb, Toggle, useConfirm, useSuccess } from '../../components/ui';
@@ -15,10 +15,8 @@ const EMPTY = { title: '', tag: '', icon: 'file', summary: '', description: '', 
 function ServiceForm({ service, onDone }) {
   const success = useSuccess();
   const confirm = useConfirm();
-  const [form, setForm] = useState(EMPTY);
-  const [file, setFile] = useState(null);
-  useEffect(() => {
-    setForm(
+  const initial = useMemo(
+    () =>
       service
         ? {
             title: service.title,
@@ -29,9 +27,16 @@ function ServiceForm({ service, onDone }) {
             visible: service.visible,
           }
         : EMPTY,
-    );
+    [service],
+  );
+  const [form, setForm] = useState(initial);
+  const [file, setFile] = useState(null);
+  useEffect(() => {
+    setForm(initial);
     setFile(null);
-  }, [service]);
+  }, [initial]);
+  // "Guardar" solo aparece si hay algo para guardar
+  const dirty = !!file || JSON.stringify(form) !== JSON.stringify(initial);
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
   const save = useAdminMutation(
@@ -112,9 +117,11 @@ function ServiceForm({ service, onDone }) {
       {summaryWords > SUMMARY_MAX_WORDS && <ErrorBox>El resumen puede tener hasta {SUMMARY_MAX_WORDS} palabras.</ErrorBox>}
       {save.isError && <ErrorBox>{errorMessage(save.error)}</ErrorBox>}
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button type="submit" size="sm" loading={save.isPending}>
-          Guardar
-        </Button>
+        {dirty && (
+          <Button type="submit" size="sm" loading={save.isPending}>
+            Guardar
+          </Button>
+        )}
         <Button variant="secondary" size="sm" onClick={onDone}>
           Cancelar
         </Button>

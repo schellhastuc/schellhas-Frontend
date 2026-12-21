@@ -8,4 +8,7 @@ export const usePublicBrands = () => useQuery({ queryKey: ['public', 'brands'], 
 export const usePublicProducts = (params) =>
   useQuery({ queryKey: ['public', 'products', params], queryFn: () => get('/public/products', params), placeholderData: (prev) => prev });
 export const usePublicProduct = (slug) => useQuery({ queryKey: ['public', 'product', slug], queryFn: () => get(`/public/products/${slug}`), enabled: !!slug });
+export const usePublicPromotions = () => useQuery({ queryKey: ['public', 'promotions'], queryFn: () => get('/public/promotions') });
+export const usePublicPromotion = (slug) =>
+  useQuery({ queryKey: ['public', 'promotion', slug], queryFn: () => get(`/public/promotions/${slug}`), enabled: !!slug, retry: false });
 export const usePublicServices = () => useQuery({ queryKey: ['public', 'services'], queryFn: () => get('/public/services') });

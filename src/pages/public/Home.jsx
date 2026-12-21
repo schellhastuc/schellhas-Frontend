@@ -4,6 +4,7 @@ import { useBranches, useHome } from '../../api/public';
 import { Spinner } from '../../components/ui';
 import HeroCarousel from '../../components/public/HeroCarousel';
 import ProductCard from '../../components/public/ProductCard';
+import PromoCard from '../../components/public/PromoCard';
 import ServiceIcon from '../../components/public/ServiceIcon';
 import { AboutSummary, Faq, HowToBuy, Location, ReviewsSection, SectionHeader } from '../../components/public/Sections';
 
@@ -29,13 +30,14 @@ export default function Home() {
         </section>
       )}
 
-      {data?.promotions?.length > 0 && (
+      {(data?.promotions?.length > 0 || data?.customPromotions?.length > 0) && (
         <section className="container-page">
           <SectionHeader title="Promociones" action={<SeeAll to="/catalogo?promo=1">Ver todas</SeeAll>} />
+          {/* Primero las promociones libres, después los productos en promoción (hasta 4 en total) */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {data.promotions.slice(0, 4).map((p) => (
-              <ProductCard key={p.id} product={p} showCategory />
-            ))}
+            {[...(data.customPromotions || []).map((p) => ({ custom: true, ...p })), ...data.promotions].slice(0, 4).map((p) =>
+              p.custom ? <PromoCard key={`promo-${p.id}`} promo={p} /> : <ProductCard key={p.id} product={p} showCategory />,
+            )}
           </div>
         </section>
       )}
