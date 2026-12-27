@@ -1,6 +1,6 @@
 // Contenido fijo del sitio (no editable desde el panel).
 
-export const SITE_DOMAIN = import.meta.env.VITE_SITE_DOMAIN || 'schellhas.com.ar';
+export const SITE_DOMAIN = import.meta.env.VITE_SITE_DOMAIN || 'opticaschellhastuc.com';
 
 export const productUrl = (slug) => `${SITE_DOMAIN}/producto/${slug}`;
 export const promoUrl = (slug) => `${SITE_DOMAIN}/promocion/${slug}`;

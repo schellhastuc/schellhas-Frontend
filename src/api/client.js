@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { shrinkImage } from '../lib/shrinkImage';
 
 export const api = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL || ''}/api`,
@@ -21,8 +22,11 @@ export const post = (url, body) => data(api.post(url, body));
 export const patch = (url, body) => data(api.patch(url, body));
 export const del = (url) => data(api.delete(url));
 
-/** Arma un FormData con campos + archivos (los objetos/arrays van como JSON). */
-export function toFormData(fields, files = {}) {
+/**
+ * Arma un FormData con campos + archivos (los objetos/arrays van como JSON).
+ * Es async porque achica las fotos antes de subirlas (límite de 4,5 MB por envío en Vercel).
+ */
+export async function toFormData(fields, files = {}) {
   const fd = new FormData();
   Object.entries(fields).forEach(([k, v]) => {
     if (v === undefined) return;
@@ -30,9 +34,9 @@ export function toFormData(fields, files = {}) {
     else if (typeof v === 'object') fd.append(k, JSON.stringify(v));
     else fd.append(k, String(v));
   });
-  Object.entries(files).forEach(([k, f]) => {
-    if (!f) return;
-    (Array.isArray(f) ? f : [f]).forEach((file) => fd.append(k, file));
-  });
+  for (const [k, f] of Object.entries(files)) {
+    if (!f) continue;
+    for (const file of Array.isArray(f) ? f : [f]) fd.append(k, await shrinkImage(file));
+  }
   return fd;
 }

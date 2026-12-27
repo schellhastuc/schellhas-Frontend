@@ -23,8 +23,8 @@ function CategoryForm({ category, onDone }) {
   const dirty = !!file || JSON.stringify(form) !== JSON.stringify(initial);
 
   const save = useAdminMutation(
-    () => {
-      const fd = toFormData(form, { image: file });
+    async () => {
+      const fd = await toFormData(form, { image: file });
       return category ? patch(`/admin/categories/${category.id}`, fd) : post('/admin/categories', fd);
     },
     ['categories', 'products'],
@@ -100,7 +100,7 @@ export default function Categories() {
   useEffect(() => setItems(data || []), [data]);
 
   const reorder = useAdminMutation((ids) => patch('/admin/categories/order', { ids }), ['categories']);
-  const toggleHome = useAdminMutation(({ id, value }) => patch(`/admin/categories/${id}`, toFormData({ showOnHome: value })), ['categories']);
+  const toggleHome = useAdminMutation(async ({ id, value }) => patch(`/admin/categories/${id}`, await toFormData({ showOnHome: value })), ['categories']);
 
   const onReorder = (next) => {
     setItems(next);

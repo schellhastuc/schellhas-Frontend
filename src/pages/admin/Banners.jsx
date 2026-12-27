@@ -95,7 +95,7 @@ function BannerModal({ banner, onClose }) {
   const imageUrl = preview || banner?.imageUrl;
 
   const save = useAdminMutation(
-    () => (banner ? patch(`/admin/banners/${banner.id}`, toFormData(form, { image: file })) : post('/admin/banners', toFormData(form, { image: file }))),
+    async () => (banner ? patch(`/admin/banners/${banner.id}`, await toFormData(form, { image: file })) : post('/admin/banners', await toFormData(form, { image: file }))),
     ['banners'],
   );
   const remove = useAdminMutation(() => del(`/admin/banners/${banner.id}`), ['banners']);
@@ -292,7 +292,7 @@ export default function Banners() {
   useEffect(() => setItems(data || []), [data]);
 
   const reorder = useAdminMutation((ids) => patch('/admin/banners/order', { ids }), ['banners']);
-  const toggle = useAdminMutation(({ id, visible }) => patch(`/admin/banners/${id}`, toFormData({ visible })), ['banners']);
+  const toggle = useAdminMutation(async ({ id, visible }) => patch(`/admin/banners/${id}`, await toFormData({ visible })), ['banners']);
   const editingBanner = editing && editing !== 'new' ? items.find((b) => b.id === editing) : null;
 
   return (

@@ -107,9 +107,11 @@ export default function ProductEdit() {
     qc.invalidateQueries({ queryKey: ['public'] });
   };
 
+  // De a una foto por envío (en Vercel cada envío puede pesar como máximo 4,5 MB). Devuelve la lista final.
   const uploadFiles = async (productId, files) => {
-    const res = await api.post(`/admin/products/${productId}/images`, toFormData({}, { images: files }));
-    return res.data;
+    let list;
+    for (const file of files) list = (await api.post(`/admin/products/${productId}/images`, await toFormData({}, { images: file }))).data;
+    return list;
   };
 
   const addPhotos = async (files) => {

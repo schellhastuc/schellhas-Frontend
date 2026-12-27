@@ -40,7 +40,7 @@ function ServiceForm({ service, onDone }) {
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
   const save = useAdminMutation(
-    () => (service ? patch(`/admin/services/${service.id}`, toFormData(form, { image: file })) : post('/admin/services', toFormData(form, { image: file }))),
+    async () => (service ? patch(`/admin/services/${service.id}`, await toFormData(form, { image: file })) : post('/admin/services', await toFormData(form, { image: file }))),
     ['services'],
   );
   const remove = useAdminMutation(() => del(`/admin/services/${service.id}`), ['services']);
@@ -153,7 +153,7 @@ export default function Services() {
   };
   useEffect(() => setItems(data || []), [data]);
   const reorder = useAdminMutation((ids) => patch('/admin/services/order', { ids }), ['services']);
-  const toggle = useAdminMutation(({ id, visible }) => patch(`/admin/services/${id}`, toFormData({ visible })), ['services']);
+  const toggle = useAdminMutation(async ({ id, visible }) => patch(`/admin/services/${id}`, await toFormData({ visible })), ['services']);
 
   return (
     <>

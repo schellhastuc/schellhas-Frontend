@@ -96,7 +96,12 @@ function PromoForm({ promo, initialProductId, onClose }) {
     qc.invalidateQueries({ queryKey: ['public'] });
   };
 
-  const uploadFiles = async (promoId, files) => (await api.post(`/admin/promotions/${promoId}/images`, toFormData({}, { images: files }))).data;
+  // De a una foto por envío (en Vercel cada envío puede pesar como máximo 4,5 MB). Devuelve la lista final.
+  const uploadFiles = async (promoId, files) => {
+    let list;
+    for (const file of files) list = (await api.post(`/admin/promotions/${promoId}/images`, await toFormData({}, { images: file }))).data;
+    return list;
+  };
 
   const save = useAdminMutation(async () => {
     const body = isCustom
