@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { /* BarChart3, */ ExternalLink, Image, LayoutGrid, LogOut, Menu, Settings, Sparkles, Star, Tag, TextQuote, X } from 'lucide-react';
+import { ExternalLink, Image, LayoutGrid, LogOut, Menu, Settings, Sparkles, Star, Tag, TextQuote, X } from 'lucide-react';
 import { post } from '../api/client';
 import { useMe } from '../api/admin';
 import { Spinner } from '../components/ui';
@@ -14,8 +14,6 @@ const NAV = [
   { to: '/admin/portada', label: 'Portada', icon: Image },
   { to: '/admin/servicios', label: 'Servicios', icon: Sparkles },
   { to: '/admin/opiniones', label: 'Opiniones', icon: Star },
-  // Estadísticas en pausa hasta conectar Google Analytics (ver App.jsx)
-  // { to: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
 ];
 
 function Sidebar({ onNavigate }) {

@@ -8,7 +8,6 @@ import Breadcrumbs from '../../components/public/Breadcrumbs';
 import ProductCard, { PriceLine } from '../../components/public/ProductCard';
 import { SectionHeader } from '../../components/public/Sections';
 import { useWhatsApp } from '../../context/WhatsAppContext';
-import { trackProductView } from '../../lib/analytics';
 import { productUrl } from '../../lib/site';
 
 export default function ProductDetail() {
@@ -20,10 +19,7 @@ export default function ProductDetail() {
 
   useEffect(() => {
     setImageIdx(0);
-    if (product) {
-      document.title = `${product.name} · Ópticas Schellhas`;
-      trackProductView(product);
-    }
+    if (product) document.title = `${product.name} · Ópticas Schellhas`;
     return () => {
       document.title = 'Ópticas Schellhas · 140 años en Tucumán';
     };
@@ -88,6 +84,13 @@ export default function ProductDetail() {
             <PriceLine product={product} size="lg" />
           </div>
           {!product.inStock && <p className="mt-2 text-sm font-medium text-brand">Sin stock por ahora: consultanos y te avisamos cuándo entra.</p>}
+          {/* Descripción justo debajo del precio */}
+          {product.description && (
+            <div className="mt-5">
+              <h2 className="mb-2 text-lg font-semibold">Descripción</h2>
+              <p className="whitespace-pre-line text-[15px] leading-relaxed">{product.description}</p>
+            </div>
+          )}
 
           <Button
             size="lg"
@@ -104,13 +107,7 @@ export default function ProductDetail() {
           </div>
 
           <hr className="my-6 border-line" />
-          {product.description && (
-            <>
-              <h2 className="mb-2 text-lg font-semibold">Descripción</h2>
-              <p className="whitespace-pre-line text-[15px] leading-relaxed">{product.description}</p>
-            </>
-          )}
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <span className="flex items-center gap-2">
               <Truck size={16} /> Consultá envíos
             </span>

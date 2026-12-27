@@ -4,11 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfirmProvider, SuccessProvider, ToastProvider } from './components/ui';
 import { WhatsAppProvider } from './context/WhatsAppContext';
-import { initAnalytics } from './lib/analytics';
 import App from './App';
 import './index.css';
 
-initAnalytics();
 
 const queryClient = new QueryClient({
   defaultOptions: {

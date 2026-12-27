@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Spinner } from './components/ui';
-import { trackPageView } from './lib/analytics';
 import PublicLayout from './layouts/PublicLayout';
 import Home from './pages/public/Home';
 import Catalog from './pages/public/Catalog';
@@ -22,8 +21,6 @@ const Promotions = lazy(() => import('./pages/admin/Promotions'));
 const Banners = lazy(() => import('./pages/admin/Banners'));
 const AdminServices = lazy(() => import('./pages/admin/Services'));
 const Reviews = lazy(() => import('./pages/admin/Reviews'));
-// Estadísticas en pausa hasta conectar Google Analytics: descomentar esta línea, la ruta y el ítem del menú (AdminLayout.jsx).
-// const Stats = lazy(() => import('./pages/admin/Stats'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
 
 function ScrollAndTrack() {
@@ -38,9 +35,6 @@ function ScrollAndTrack() {
     }
     window.scrollTo(0, 0);
   }, [pathname, search, hash]);
-  useEffect(() => {
-    if (!pathname.startsWith('/admin')) trackPageView(pathname + search);
-  }, [pathname, search]);
   return null;
 }
 
@@ -77,7 +71,6 @@ export default function App() {
             <Route path="portada" element={<Banners />} />
             <Route path="servicios" element={<AdminServices />} />
             <Route path="opiniones" element={<Reviews />} />
-            {/* <Route path="estadisticas" element={<Stats />} /> */}
             <Route path="ajustes" element={<Settings />} />
           </Route>
         </Routes>

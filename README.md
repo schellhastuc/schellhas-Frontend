@@ -5,7 +5,7 @@ Catálogo web y panel interno de Ópticas Schellhas. React + Vite + Tailwind CSS
 ## Puesta en marcha
 
 1. Tener el backend corriendo en `http://localhost:4000` (ver `schellhas-Backend`).
-2. `cp .env.example .env` (en desarrollo puede quedar todo vacío salvo `VITE_GA_ID` si querés medir).
+2. `cp .env.example .env` (en desarrollo puede quedar todo vacío).
 3. `npm install`
 4. `npm run dev` → `http://localhost:5173`. Vite redirige `/api` al backend.
 
@@ -15,7 +15,7 @@ Catálogo web y panel interno de Ópticas Schellhas. React + Vite + Tailwind CSS
 
 **Catálogo público:** `/`, `/catalogo`, `/catalogo/:categoria`, `/producto/:slug`, `/servicios`, `/opinion/:token` (formulario de opinión).
 
-**Panel interno:** `/admin/login`, `/admin/productos`, `/admin/categorias`, `/admin/promociones`, `/admin/portada`, `/admin/servicios`, `/admin/precios`, `/admin/opiniones`, `/admin/estadisticas`, `/admin/ajustes`.
+**Panel interno:** `/admin/login`, `/admin/productos`, `/admin/categorias`, `/admin/promociones`, `/admin/portada`, `/admin/servicios`, `/admin/precios`, `/admin/opiniones`, `/admin/ajustes`.
 
 ## Cosas a saber
 

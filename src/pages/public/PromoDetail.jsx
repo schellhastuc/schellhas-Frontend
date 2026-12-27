@@ -77,18 +77,18 @@ export default function PromoDetail() {
           <p className="mt-2 flex items-center gap-2 text-sm text-ink/70">
             <CalendarClock size={16} className="text-brand" /> Válida hasta el {shortDate(promo.endsAt)}
           </p>
+          {/* Descripción justo debajo del precio (igual que en la página de producto) */}
+          {promo.description && (
+            <div className="mt-5">
+              <h2 className="mb-2 text-lg font-semibold">Descripción</h2>
+              <p className="whitespace-pre-line text-[15px] leading-relaxed">{promo.description}</p>
+            </div>
+          )}
 
           <Button size="lg" className="mt-6 w-full !rounded-xl" onClick={() => openWhatsApp({ message, itemName: `Promo: ${promo.title}`, origin: 'promocion' })}>
             <WhatsAppIcon size={20} /> Consultar por WhatsApp
           </Button>
 
-          {promo.description && (
-            <>
-              <hr className="my-6 border-line" />
-              <h2 className="mb-2 text-lg font-semibold">Descripción</h2>
-              <p className="whitespace-pre-line text-[15px] leading-relaxed">{promo.description}</p>
-            </>
-          )}
         </div>
       </div>
     </div>

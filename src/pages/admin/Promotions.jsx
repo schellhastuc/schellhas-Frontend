@@ -160,8 +160,9 @@ function PromoForm({ promo, initialProductId, onClose }) {
   const remove = useAdminMutation(() => del(`/admin/promotions/${promo.id}`), ['promotions', 'products']);
   const errs = fieldErrors(save.error);
 
-  // Vista previa con el precio real del producto (o uno de ejemplo)
-  const basePrice = product?.price || 90000;
+  // Vista previa con el precio real del producto. Si no tiene precio cargado se muestra $ 0,
+  // así quien carga la promo ve que falta el precio y no la sube con un valor inventado.
+  const basePrice = Number(product?.price) || 0;
   const final = form.type === 'PERCENT' ? Math.round(basePrice * (1 - value / 100)) : value;
   const discount = basePrice && final ? Math.round((1 - final / basePrice) * 100) : 0;
   const previewProduct = {
@@ -172,7 +173,7 @@ function PromoForm({ promo, initialProductId, onClose }) {
     images: product?.image ? [{ id: 0, url: product.image }] : [],
     priceMode: 'VISIBLE',
     finalPrice: final,
-    oldPrice: basePrice,
+    oldPrice: basePrice || null,
     discount: discount > 0 ? discount : null,
     inStock: true,
   };

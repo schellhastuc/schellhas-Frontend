@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { useQuery } from '@tanstack/react-query';
 import { MapPin, X } from 'lucide-react';
 import { get } from '../api/client';
-import { trackWhatsApp } from '../lib/analytics';
 import { WhatsAppIcon } from '../components/icons';
 
 const WhatsAppContext = createContext(null);
@@ -26,7 +25,6 @@ export function WhatsAppProvider({ children }) {
   }, []);
 
   const choose = (branch) => {
-    trackWhatsApp({ itemName: request.itemName, branch: branch.key, origin: request.origin });
     const url = `https://wa.me/${branch.whatsapp}?text=${encodeURIComponent(request.message)}`;
     window.open(url, '_blank', 'noopener');
     setRequest(null);

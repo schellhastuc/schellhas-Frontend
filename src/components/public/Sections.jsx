@@ -145,16 +145,18 @@ export function Faq() {
   );
 }
 
+// Texto de la página "Quiénes somos", en dos bloques (cada uno con una foto al costado).
 const HISTORY = [
-  'En 1887, Enrique Schellhas, óptico alemán de profesión, recorrió gran parte del país antes de encontrar en Rosario el lugar ideal para quedarse. El puerto y el futuro prometedor de la ciudad lo inspiraron a echar raíces acá, dando inicio a una historia que lleva más de un siglo.',
-  'El primer local abrió sus puertas en San Lorenzo al 1000. Esa ubicación estratégica permitió que el proyecto creciera rápidamente y, con el tiempo, la óptica fue acompañando el movimiento del centro, cambiando de dirección pero nunca de esencia.',
-  'En 1984 inauguramos un segundo local en San Juan y Balcarce, y desde entonces seguimos sumando nuevas ubicaciones, siempre con el mismo compromiso: ser parte de la vida de los rosarinos, cuidando su mirada generación tras generación.',
+  'En 2005 dejamos el Chaco para iniciar un nuevo camino en Tucumán, llevando con nosotros una convicción que sigue guiando nuestro trabajo: cada persona merece una atención cercana, profesional y personalizada.',
+  'En Óptica Schellhas creemos en la importancia de escuchar, comprender y dedicar a cada paciente el tiempo que necesita, brindándole soluciones ópticas que contribuyan verdaderamente a mejorar su calidad de vida.',
+  'Nos capacitamos permanentemente e incorporamos los avances tecnológicos en salud visual, ofreciendo soluciones especializadas en lentes multifocales, ocupacionales y lentes para el control de la miopía, junto con una cuidada selección de armazones de reconocidas marcas, respaldados por su calidad y garantía.',
+  'Desde hace 21 años acompañamos a las familias tucumanas desde nuestras sucursales en San Miguel de Tucumán y Yerba Buena, construyendo vínculos de confianza a través de la cordialidad, la empatía, el asesoramiento profesional y nuestro compromiso con la excelencia.',
 ];
 
 const PURPOSE = [
-  'En Óptica Schellhas tenemos un propósito claro: cuidar la salud visual de cada persona y acompañar su estilo de vida, ofreciendo soluciones ópticas de última generación.',
-  'Trabajamos con monturas y lentes de contacto de la más alta calidad, porque sabemos que una buena visión no solo mejora la manera en que vemos el mundo, sino también cómo nos mostramos en él.',
-  'Creemos que ver bien es fundamental para disfrutar cada momento… y también para que los demás puedan ver lo mejor de nosotros.',
+  'Somos parte de un legado que comenzó en Rosario en 1887, cuando el óptico alemán Enrique Schellhas abrió las puertas de su primer establecimiento, dando origen a una tradición óptica que hoy continúa presente en distintas ciudades del país.',
+  'Honramos nuestra historia mirando hacia el futuro, convencidos de que la innovación y la calidez humana deben ir siempre de la mano.',
+  'Porque ver bien es mucho más que tener una buena visión: es descubrir los detalles, disfrutar de cada momento y vivir plenamente.',
 ];
 
 // Para usar una foto del local o del equipo: guardarla como /public/local.jpg y poner esto en true.
@@ -198,14 +200,14 @@ export function AboutSummary({ photoUrl }) {
     <section className="container-page">
       <div className="card grid gap-6 p-4 sm:p-5 md:grid-cols-[46%_1fr] md:gap-8">
         <div className="aspect-[16/10] overflow-hidden rounded-xl md:aspect-auto md:min-h-72">
-          <AboutPhoto fallbackUrl={photoUrl} />
+          <AboutPhoto fallbackUrl={photoUrl} className="object-top" />
         </div>
         <div className="flex flex-col justify-center pb-2 md:py-2 md:pr-3">
           <p className="font-serif text-lg italic text-brand">Quiénes somos</p>
-          <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">140 años cuidando la mirada.</h2>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Nuestra historia, nuestro compromiso.</h2>
           <p className="mt-3 text-[15px] leading-relaxed">
-            En 1887, Enrique Schellhas, óptico alemán de profesión, recorrió gran parte del país antes de encontrar el lugar ideal para quedarse. Así empezó una
-            historia que lleva más de un siglo cuidando la vista de generaciones.
+            Desde hace 21 años acompañamos a las familias tucumanas con una atención cercana, profesional y personalizada. Somos parte de un legado que comenzó
+            en Rosario en 1887, cuando el óptico alemán Enrique Schellhas abrió su primer establecimiento.
           </p>
           <div className="mt-5">
             <AboutStats />
@@ -223,33 +225,32 @@ export function AboutSummary({ photoUrl }) {
 export function AboutFull() {
   return (
     <div className="space-y-6">
-      {/* Nuestra historia: texto 60% · foto 40% (public/local-centro.jpg) */}
+      {/* Bloque 1: texto 60% · foto 40% (public/local-centro.jpg) */}
       <section className="card grid overflow-hidden md:grid-cols-[60%_40%]">
-        <div className="p-6 sm:p-8">
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Nuestra historia</h2>
-          <div className="mt-4 space-y-3 text-[15px] leading-relaxed">
+        <div className="flex flex-col justify-center p-6 sm:p-8">
+          <div className="space-y-3 text-[15px] leading-relaxed">
             {HISTORY.map((p) => (
               <p key={p.slice(0, 20)}>{p}</p>
             ))}
           </div>
         </div>
         <div className="order-first min-h-64 md:order-none">
-          <img src="/local-centro.jpg" alt="Local de Ópticas Schellhas en San Miguel de Tucumán" className="size-full object-cover" />
+          <img src="/local-centro.jpg" alt="Local de Ópticas Schellhas en San Miguel de Tucumán" className="size-full object-cover object-top" />
         </div>
       </section>
 
-      {/* Nuestro propósito: foto 40% (public/local-yerba-buena.jpg) · texto 60% */}
+      {/* Bloque 2: foto 40% (public/local-yerba-buena.jpg) · texto 60% */}
       <section className="card grid overflow-hidden md:grid-cols-[40%_60%]">
         <div className="min-h-64">
           <img src="/local-yerba-buena.jpg" alt="Local de Ópticas Schellhas en Yerba Buena" className="size-full object-cover" loading="lazy" />
         </div>
-        <div className="p-6 sm:p-8">
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Nuestro propósito</h2>
-          <div className="mt-4 space-y-3 text-[15px] leading-relaxed">
+        <div className="flex flex-col justify-center p-6 sm:p-8">
+          <div className="space-y-3 text-[15px] leading-relaxed">
             {PURPOSE.map((p) => (
               <p key={p.slice(0, 20)}>{p}</p>
             ))}
           </div>
+          <p className="mt-4 font-serif text-lg italic text-brand">Óptica Schellhas. Enfocados en tu calidad de vida.</p>
           <div className="mt-6">
             <AboutStats />
           </div>
