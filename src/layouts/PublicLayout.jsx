@@ -120,18 +120,23 @@ function FloatingWhatsApp() {
       {showBar && (
         // El lugar reservado mide solo la fila del título: al abrirse, la caja crece hacia arriba
         // (sobre el contenido) y no empuja el footer.
-        <div className="relative hidden h-13 w-[27rem] sm:block">
+        // En celular ocupa el ancho libre al lado del botón de WhatsApp; en compu, 27rem.
+        <div className="relative h-13 min-w-0 flex-1 sm:w-[27rem] sm:flex-none">
           <div
             className="absolute bottom-0 right-0 w-full rounded-2xl bg-ink p-2.5 pr-3 text-white shadow-xl"
-            onMouseEnter={() => setHover(true)}
-            onMouseLeave={() => setHover(false)}
+            // Solo el mouse abre al pasar por encima; en celular se abre y cierra tocando
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)}
+            onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(false)}
           >
             <div className="flex items-center gap-3">
               <button type="button" onClick={() => setPinned(!expanded)} className="flex flex-1 items-center gap-3 text-left" aria-expanded={expanded}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand">
                   <Search size={15} />
                 </span>
-                <span className="text-sm font-semibold">¿No encontrás el modelo que buscás?</span>
+                <span className="text-sm font-semibold leading-tight">
+                  <span className="sm:hidden">¿No encontrás tu modelo?</span>
+                  <span className="hidden sm:inline">¿No encontrás el modelo que buscás?</span>
+                </span>
               </button>
               <button
                 type="button"
@@ -155,7 +160,7 @@ function FloatingWhatsApp() {
             </div>
             <div className={`grid transition-[grid-template-rows] duration-200 ${expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
               <div className="overflow-hidden">
-                <div className="pb-1.5 pl-11 pt-2">
+                <div className="pb-1.5 pt-2 sm:pl-11">
                   <p className="text-sm leading-relaxed text-white/75">
                     En el local tenemos más de lo que ves acá. Escribinos y te decimos si lo tenemos o podemos conseguirlo.
                   </p>
